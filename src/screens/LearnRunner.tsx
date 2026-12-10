@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { getWorld } from '../content'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { getWorld, worlds } from '../content'
 import type { QuizItem } from '../content/schema'
-import { comboMultiplier, passed, type Response } from '../game/engine/scoring'
+import { passed, type Response } from '../game/engine/scoring'
 import { resolveHints, type HintTier } from '../game/engine/hints'
 import { LAB_XP_FIRST, LAB_XP_REPEAT, lessonRecapXp, shipItemXp } from '../game/engine/learn-xp'
 import { conceptForItem } from '../game/engine/spellbook'
@@ -13,7 +13,6 @@ import { Raggy } from '../design/visuals/Raggy'
 import { sfx } from '../design/audio'
 import { burst } from '../design/confetti'
 import { Button } from '../design/primitives'
-import { PipelineMini } from '../components/PipelineStrip'
 import ChunkSlicer from '../design/sandboxes/ChunkSlicer'
 import EmbedScatter from '../design/sandboxes/EmbedScatter'
 import { ClosedOpenVisual, FewPagesVisual, LookFirstVisual } from '../design/visuals/LookFirstVisual'
@@ -161,7 +160,9 @@ import {
 } from '../design/visuals/World12Visuals'
 import { ChunksVisual, MetricsRadar, PipelineDiagram, RerankBars } from '../design/visuals/PipelineDiagram'
 import { LinkifiedText } from '../design/GlossaryTip'
-import { getGlossary } from '../design/GlossaryTip'
+import { Definitions } from '../design/Definitions'
+import { StepTrail } from '../design/StepTrail'
+import { ActionBar } from '../design/ActionBar'
 import ParamLab from '../design/widgets/ParamLab'
 import RealParamLab, { type LabShipDraft } from '../design/widgets/RealParamLab'
 import { QuizPrompt, useQuizKeys } from '../design/widgets/QuizPrompt'
@@ -172,8 +173,10 @@ import { InTheWildCallout } from '../design/widgets/InTheWildCallout'
 import { isOn } from '../config/features'
 import { choiceOrder } from '../game/engine/shuffle'
 import { dayKey } from '../game/progression/streaks'
-import { glossaryCoverage } from '../content/prerequisites'
+import { towerAltitudeTitle } from '../content/activity-previews'
+import { nextLearningLevel } from '../game/progression/next-learning'
 import { buildPlaySteps, type PlayStep } from '../game/engine/play-steps'
+import { activityLabels, canNavigateToActivity, completeActivity, updateActivityDraft, EMPTY_ACTIVITY, type ActivityDraft } from '../game/engine/play-navigation'
 import {
   beginOnce,
   createPlayLocks,
@@ -183,23 +186,6 @@ import {
 } from '../game/engine/play-input'
 
 type Step = PlayStep
-
-function hideTeachChrome(worldId: string | undefined): boolean {
-  return (
-    worldId === 'rag-basics' ||
-    worldId === 'chunking' ||
-    worldId === 'embeddings' ||
-    worldId === 'vector-search' ||
-    worldId === 'hybrid-rrf' ||
-    worldId === 'reranking' ||
-    worldId === 'query-rewrite' ||
-    worldId === 'eval-metrics' ||
-    worldId === 'faithfulness' ||
-    worldId === 'context-eng' ||
-    worldId === 'agentic-rag' ||
-    worldId === 'production'
-  )
-}
 
 function VisualFor({
   visual,
@@ -431,17 +417,6 @@ function VisualFor({
   return null
 }
 
-function safeHighlight(worldId: string | undefined): string {
-  if (worldId === 'chunking') return 'ingest'
-  if (worldId === 'embeddings') return 'embed'
-  if (worldId === 'vector-search' || worldId === 'hybrid-rrf' || worldId === 'agentic-rag') return 'retrieve'
-  if (worldId === 'reranking') return 'rerank'
-  if (worldId === 'query-rewrite') return 'retrieve'
-  if (worldId === 'rag-basics' || worldId === 'context-eng' || worldId === 'production') return 'generate'
-  if (worldId === 'eval-metrics' || worldId === 'faithfulness') return 'eval'
-  return 'ingest'
-}
-
 function sandboxMechanic(sandbox: string | undefined): RaggyMechanic | null {
   if (sandbox === 'chunkSlicer') return 'chunkSlicer'
   if (sandbox === 'embedScatter') return 'embedScatter'
@@ -449,6 +424,12 @@ function sandboxMechanic(sandbox: string | undefined): RaggyMechanic | null {
 }
 
 export default function LearnRunner() {
+  const { worldId, depth } = useParams()
+  const location = useLocation()
+  return <LevelAttempt key={`${worldId}:${depth}:${location.key}`} />
+}
+
+function LevelAttempt() {
   const { worldId, depth: depthParam } = useParams()
   const navigate = useNavigate()
   const recordLesson = useProgress((s) => s.recordLesson)
@@ -468,7 +449,9 @@ export default function LearnRunner() {
   const labIntroSeen = useProgress((s) => s.labIntroSeen)
   const nodeProgress = useProgress((s) => s.nodes[`${worldId ?? ''}-core`])
   const raggyQuiet = useProgress((s) => s.raggyQuiet) ?? {}
-  const attempt = useProgress((s) => s.nodes[`${worldId ?? ''}-core`]?.attempts ?? 0)
+  const savedAttempt = useProgress((s) => s.nodes[`${worldId ?? ''}-core`]?.attempts ?? 0)
+  // Recording completion advances the saved attempt; review keeps this attempt's items.
+  const [attempt] = useState(savedAttempt)
 
   const world = getWorld(worldId)
   const depth = Number(depthParam)
@@ -483,8 +466,17 @@ export default function LearnRunner() {
   }, [world, depth, attempt])
 
   const [index, setIndex] = useState(0)
-  const [response, setResponse] = useState<Response | null>(null)
-  const [checked, setChecked] = useState(false)
+  const [drafts, setDrafts] = useState<Readonly<Record<number, ActivityDraft>>>({})
+  const [completed, setCompleted] = useState<readonly boolean[]>(() => steps.map(() => false))
+  const [visited, setVisited] = useState<ReadonlySet<number>>(() => new Set([0]))
+  const draft = drafts[index] ?? EMPTY_ACTIVITY
+  const { response, checked, hintTier } = draft
+  const updateDraft = useCallback((position: number, update: (previous: ActivityDraft) => ActivityDraft) => {
+    setDrafts((previous) => updateActivityDraft(previous, position, update))
+  }, [])
+  const setResponse = useCallback((value: React.SetStateAction<Response | null>) => {
+    updateDraft(index, (previous) => ({ ...previous, response: typeof value === 'function' ? value(previous.response) : value }))
+  }, [index, updateDraft])
   const [results, setResults] = useState<boolean[]>([])
   const [xpEarned, setXpEarned] = useState(0)
   /** Lab XP posted via recordActivity only — never folded into recordLesson. */
@@ -492,10 +484,12 @@ export default function LearnRunner() {
   const [combo, setCombo] = useState({ streak: 0 })
   const [bestCombo, setBestCombo] = useState(0)
   const [finished, setFinished] = useState(false)
+  const [attemptRecorded, setAttemptRecorded] = useState(false)
+  const [completionAnimated, setCompletionAnimated] = useState(false)
+  const [levelWasCleared] = useState(() => nodeProgress?.depthsCleared.includes(depth) ?? false)
   const [labMet, setLabMet] = useState(false)
   const [labShipDraft, setLabShipDraft] = useState<LabShipDraft | null>(null)
   const [labSolvedThisVisit, setLabSolvedThisVisit] = useState(false)
-  const [hintTier, setHintTier] = useState<HintTier>(0)
   const playLocks = useRef(createPlayLocks())
   const lessonPosted = useRef(false)
 
@@ -507,21 +501,6 @@ export default function LearnRunner() {
   const realLabLocked = labSolvedThisVisit
   const realLabIntroPending = step?.kind === 'lab' && !labIntroSeen
   const canSkipRealLab = step?.kind === 'lab' && (levelAlreadyCleared || realLabSolvedPersisted) && labIntroSeen && !realLabLocked
-  const lastCorrect = results[results.length - 1]
-
-  const stepIdentity = !step
-    ? 'missing'
-    : step.kind === 'explain'
-      ? `panel-${step.panel}`
-      : step.kind === 'sandbox'
-        ? step.lesson.worldId
-        : step.kind === 'lab'
-          ? step.lab.id
-          : step.kind === 'labUnavailable'
-            ? `${step.worldId}-${step.depth}`
-            : step.kind === 'paramlab'
-              ? 'simulated-lab'
-              : step.item.id
 
   useEffect(() => {
     if (!worldId || !Number.isInteger(depth) || depth < 1 || depth > 5) return
@@ -529,16 +508,21 @@ export default function LearnRunner() {
     try { recordLessonSeen(`${worldId}-core`, depth) } catch { /* ignore */ }
   }, [worldId, depth, steps, recordLessonSeen])
 
-  // Reset response/checked whenever step index changes.
+  // Drafts and mounted activity controls survive navigation; only click locks reset.
   // eslint-disable-next-line react/set-state-in-effect
   useEffect(() => {
     releasePlayLocks(playLocks.current)
-    setResponse(null)
-    setChecked(false)
-    setLabMet(false)
-    setLabShipDraft(null)
-    setHintTier(0)
+    setVisited((previous) => previous.has(index) ? previous : new Set([...previous, index]))
   }, [index])
+
+  const markCompleted = (position: number) => setCompleted((previous) => completeActivity(previous, position))
+  const visitActivity = (position: number) => {
+    if (!canNavigateToActivity(completed, position)) return
+    setVisited((previous) => new Set([...previous, position]))
+    setIndex(position)
+    setFinished(false)
+    setCompletionAnimated(false)
+  }
 
   const jumpAfterAha = (nextSteps: Step[]) => {
     const explainIdx = nextSteps.findIndex((s) => s.kind === 'explain')
@@ -575,6 +559,7 @@ export default function LearnRunner() {
       try { burst(60 + labApplied.combo.streak * 4) } catch { /* ignore */ }
     }
     setLabShippedThisVisit(true)
+    markCompleted(index)
     setIndex((i) => i + 1)
   }
 
@@ -582,6 +567,7 @@ export default function LearnRunner() {
     if (!step || step.kind !== 'paramlab') return
     if (!labShippedPersisted && !labShippedThisVisit) return
     if (!beginOnce(playLocks.current.next)) return
+    markCompleted(index)
     setIndex((i) => i + 1)
   }
 
@@ -593,6 +579,7 @@ export default function LearnRunner() {
     setBestCombo((b) => Math.max(b, labApplied.combo.streak))
     setLabXpPosted((x) => x + labApplied.xp)
     setLabSolvedThisVisit(true)
+    markCompleted(index)
     try {
       const assessedAnswers = step.lab.activityMode === 'guidedDemo' ? 0 : 1
       recordActivity({ answers: assessedAnswers, correct: assessedAnswers, xpEarned: labApplied.xp })
@@ -616,12 +603,14 @@ export default function LearnRunner() {
   const continueRealLab = () => {
     if (!step || step.kind !== 'lab' || !(realLabSolvedPersisted || labSolvedThisVisit || levelAlreadyCleared)) return
     if (!beginOnce(playLocks.current.next)) return
+    markCompleted(index)
     setIndex((i) => i + 1)
   }
 
   const skipRealLab = () => {
     if (!step || step.kind !== 'lab' || !canSkipRealLab) return
     if (!beginOnce(playLocks.current.next)) return
+    markCompleted(index)
     setIndex((i) => i + 1)
   }
 
@@ -629,6 +618,7 @@ export default function LearnRunner() {
     if (step?.kind !== 'explain' || !levelAlreadyCleared) return
     const labIndex = steps.findIndex((candidate) => candidate.kind === 'lab')
     if (labIndex < 0 || !beginOnce(playLocks.current.next)) return
+    setCompleted((previous) => previous.map((value, position) => position < labIndex || value))
     setIndex(labIndex)
   }
 
@@ -669,18 +659,21 @@ export default function LearnRunner() {
       try { burst(60 + applied.combo.streak * 4) } catch { /* confetti may fail under reduced motion */ }
     }
     setResults((r) => [...r, ok])
-    setChecked(true)
+    updateDraft(index, (previous) => ({ ...previous, checked: true, correct: ok }))
+    markCompleted(index)
   }
 
   const next = (fromKeyboard = false) => {
     if (!step) return
     if (step.kind === 'explain') {
       if (!beginOnce(playLocks.current.next)) return
+      markCompleted(index)
       setIndex((i) => i + 1)
       return
     }
     if (step.kind === 'sandbox') {
       if (!beginOnce(playLocks.current.next)) return
+      markCompleted(index)
       const hasParamLabAfter = steps.slice(index + 1).some((s) => s.kind === 'paramlab')
       if (!hasParamLabAfter && worldId) {
         try {
@@ -709,13 +702,15 @@ export default function LearnRunner() {
     if (!checked) return
     if (!beginOnce(playLocks.current.next)) return
     if (index + 1 >= steps.length) {
-      if (lessonPosted.current) return
+      if (lessonPosted.current) { setFinished(true); return }
       lessonPosted.current = true
+      setAttemptRecorded(true)
       const quizSteps = steps.filter((s) => s.kind === 'quiz' || s.kind === 'scenario')
       const total = quizSteps.length || 1
       const correctCount = results.filter(Boolean).length
       const scorePct = Math.round((correctCount / total) * 100)
       const meetsQuizThreshold = correctCount >= (total === 3 ? 2 : Math.ceil(total * 0.7))
+      setCompletionAnimated(!fromKeyboard && !levelWasCleared && meetsQuizThreshold)
       try {
         if (worldId && !lessonsSeen.includes(depth)) recordLessonSeen(`${worldId}-core`, depth)
       } catch { /* ignore */ }
@@ -802,7 +797,7 @@ export default function LearnRunner() {
         <div className="rounded-sm border border-line bg-raised p-6 text-center">
           <p className="font-code text-xs text-mid">No lesson here yet.</p>
           <p className="mt-2 font-code text-xs text-mid">World or depth not found. Try another lab or start from the map.</p>
-          <Link to={world ? `/world/${world.world.id}` : '/'} className="press mt-4 inline-flex min-h-11 items-center justify-center rounded-sm border border-retrieval bg-retrieval px-4 font-code text-xs font-bold text-on-accent">
+          <Link to={world ? `/world/${world.world.id}` : '/'} className="press mt-4 inline-flex min-h-11 items-center justify-center rounded-sm border border-retrieval bg-retrieval px-4 font-ui text-sm font-bold text-on-accent">
             {world ? 'Back to tower →' : 'Back to Map →'}
           </Link>
         </div>
@@ -816,7 +811,7 @@ export default function LearnRunner() {
         <div className="rounded-sm border border-danger/40 bg-raised p-6 text-center">
           <p className="font-code text-xs font-bold text-danger">Step not found — recovering</p>
           <p className="mt-2 font-code text-xs text-mid">The lesson stepped outside its bounds. Return to the tower to continue.</p>
-          <Link to={`/world/${world.world.id}`} className="press mt-4 inline-flex min-h-10 items-center justify-center rounded-sm border border-line bg-raised px-4 font-code text-xs font-bold text-hi">
+          <Link to={`/world/${world.world.id}`} className="press mt-4 inline-flex min-h-11 items-center justify-center rounded-sm border border-line bg-raised px-4 font-ui text-sm font-bold text-hi">
             Back to tower →
           </Link>
         </div>
@@ -833,7 +828,7 @@ export default function LearnRunner() {
           <p className="mt-2 font-ui text-sm leading-relaxed text-mid">
             The authored real-data lab for this level is missing. No simulated result was substituted.
           </p>
-          <Link to={`/world/${world.world.id}`} className="press mt-4 inline-flex min-h-11 items-center justify-center rounded-sm border border-line bg-base px-4 font-code text-xs font-bold text-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-retrieval">
+          <Link to={`/world/${world.world.id}`} className="press mt-4 inline-flex min-h-11 items-center justify-center rounded-sm border border-line bg-base px-4 font-ui text-sm font-bold text-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-retrieval">
             Back to tower
           </Link>
         </div>
@@ -841,63 +836,49 @@ export default function LearnRunner() {
     )
   }
 
-  if (finished) {
-    const quizSteps = steps.filter((s) => s.kind === 'quiz' || s.kind === 'scenario')
-    const total = quizSteps.length || 1
+  const renderRecap = () => {
+    const quizSteps = steps.filter((activity) => activity.kind === 'quiz' || activity.kind === 'scenario')
     const correctCount = results.filter(Boolean).length
-    const scorePct = Math.round((correctCount / total) * 100)
-    const meetsQuizThreshold = correctCount >= (total === 3 ? 2 : Math.ceil(total * 0.7))
-    const xpTotal = lessonRecapXp(xpEarned, labXpPosted)
+    const scorePct = Math.round((correctCount / Math.max(1, quizSteps.length)) * 100)
+    const meetsQuizThreshold = correctCount >= (quizSteps.length === 3 ? 2 : Math.ceil(quizSteps.length * 0.7))
+    const cleared = nodeProgress?.depthsCleared ?? []
+    const nextLevel = nextLearningLevel(useProgress.getState().nodes, worlds.map((entry) => entry.world), { fromWorldId: world.world.id, worldGateOn: isOn('worldGate') })
+    const nextWorld = worlds.find((entry) => entry.world.id === nextLevel?.worldId)
+    const nextPath = nextLevel ? `/world/${nextLevel.worldId}/play/${nextLevel.depth}` : undefined
+    const labDone = labSolvedThisVisit
     return (
-      <main className="mx-auto max-w-2xl px-3 py-8 sm:px-4">
-        <div className="rounded-sm border border-line bg-raised p-6 text-center">
-          <div className="flex items-center justify-center gap-4">
-            {isOn('mascot') && <Raggy mood={meetsQuizThreshold ? 'correct' : 'think'} size={84} />}
-            <div className="text-left">
-              <p className="font-code text-[11px] uppercase tracking-widest text-mid">depth {depth} · reflect</p>
-              <p className={`font-display text-5xl font-extrabold ${meetsQuizThreshold ? 'text-evalmint' : 'text-danger'}`}>{scorePct}%</p>
-              {isOn('xpUi') && (
-                <p className="font-code text-sm text-medal">+{xpTotal} XP {lessonsSeen.includes(depth) ? '' : '· first clear now counts'}</p>
-              )}
-            </div>
-          </div>
-          <div className="mt-6 grid grid-cols-1 gap-2 text-left">
-            {steps.filter((s) => s.kind === 'quiz' || s.kind === 'scenario').map((s, i) => (
-              <div key={(s as { item: { id: string } }).item.id} className="flex min-w-0 gap-2 rounded-sm border border-line bg-base px-3 py-2">
-                <span className={results[i] ? 'text-evalmint' : 'text-danger'}>{results[i] ? '✓' : '✗'}</span>
-                <span className="min-w-0 flex-1 truncate font-code text-xs text-hi">{(s as { item: { prompt: string } }).item.prompt}</span>
-              </div>
-            ))}
-          </div>
-          {!results.every(Boolean) && (
-            <div className="mt-4 rounded-sm border border-dashed border-line bg-base p-3 text-left">
-              <p className="font-code text-[11px] uppercase tracking-widest text-mid">lab note · what to revisit</p>
-              <p className="mt-1 font-code text-xs leading-relaxed text-mid">
-                Misses queued for spaced review. Open Review to drill them.{isOn('xpUi') ? ' Repeating a cleared depth is 20% XP — go forward.' : ''}
-              </p>
-            </div>
-          )}
-          <div className="mt-6 flex gap-2">
-            <Button className="flex-1" onClick={() => navigate(`/world/${world.world.id}`)}>Back to tower</Button>
-            {isOn('boss') && (
-              <Link to={`/world/${world.world.id}/boss`} className="press inline-flex min-h-11 items-center justify-center rounded-xl border border-agentic/40 bg-agentic/10 px-4 font-code text-xs font-bold text-hi">BOSS →</Link>
-            )}
-          </div>
+      <section className={`mx-auto mt-8 w-full max-w-2xl ${completionAnimated ? 'rq-earned' : ''}`} aria-label="Level results">
+        <h1 className="font-display text-3xl font-extrabold tracking-tight text-hi">{levelWasCleared ? 'Replay complete' : cleared.includes(depth) ? 'Level cleared' : 'Attempt complete'}</h1>
+        <p className="mt-3 font-ui text-body text-hi">{labDone && realLabStep
+          ? `${realLabStep.lab.activityMode === 'guidedDemo' ? 'Demonstration completed. ' : ''}${realLabStep.lab.successCopy}`
+          : 'You worked through the lesson and submitted the scenario and quiz answers.'}</p>
+        <p className="mt-3 font-ui text-sm text-mid">{cleared.length}/5 levels cleared in {world.world.title}. {correctCount}/{quizSteps.length} questions correct (<span className="font-code">{scorePct}%</span>).</p>
+        {isOn('xpUi') && <p className="mt-2 font-ui text-sm text-medal">+{lessonRecapXp(xpEarned, labXpPosted)} XP</p>}
+        <div className="mt-6 flex flex-wrap gap-2">
+          {meetsQuizThreshold && nextLevel && nextPath && <Link className="press inline-flex min-h-11 items-center justify-center rounded-sm bg-retrieval px-5 py-2 font-ui text-sm font-semibold text-on-accent" to={nextPath}>{nextLevel.worldId === world.world.id ? `Continue to Level ${nextLevel.depth}` : `Continue to ${nextWorld?.world.title} · Level ${nextLevel.depth}`}</Link>}
+          {!meetsQuizThreshold && <Button onClick={() => navigate(`/world/${world.world.id}/play/${depth}`)}>Try this level again</Button>}
+          <Button variant="ghost" onClick={() => navigate(`/world/${world.world.id}`)}>Back to tower</Button>
+          {isOn('boss') && <Link to={`/world/${world.world.id}/boss`} className="press inline-flex min-h-11 items-center rounded-sm border border-line px-4 font-ui text-sm text-hi">Boss challenge</Link>}
         </div>
-      </main>
+        <h2 className="mt-8 font-display text-xl font-bold text-hi">Reflect on this level</h2>
+        <ul className="mt-3 divide-y divide-line">
+          {quizSteps.map((activity, position) => activity.kind === 'quiz' || activity.kind === 'scenario' ? (
+            <li key={activity.item.id} className="flex items-start gap-3 py-3 font-ui text-sm">
+              <span className={results[position] ? 'text-evalmint' : 'text-danger'}>{results[position] ? 'Correct' : 'Review'}</span>
+              <span className="min-w-0 text-hi">{activity.item.prompt}</span>
+            </li>
+          ) : null)}
+        </ul>
+        {!results.every(Boolean) && <p className="mt-4 font-ui text-sm text-mid">Missed questions are queued for spaced review. <Link to="/review" className="inline-flex min-h-11 items-center underline underline-offset-4 text-hi">Open Review</Link> to revisit them.</p>}
+      </section>
     )
   }
 
-  const progressPct = steps.length > 0 ? ((index + 1) / steps.length) * 100 : 0
+  const labels = activityLabels(steps)
   const isExplain = step.kind === 'explain'
   const isSandbox = step.kind === 'sandbox'
-  const explainPanel = isExplain ? step.lesson.panels[step.panel] : undefined
-  const explainCount = isExplain ? Math.min(3, step.lesson.panels.length) : 0
+  const explainCount = steps.filter((activity) => activity.kind === 'explain').length
   const isLastExplain = isExplain && step.panel >= explainCount - 1
-
-  const sandboxMech = isSandbox ? sandboxMechanic(step.lesson.sandbox) : null
-  const showSandboxNotice = sandboxMech != null && (raggyQuiet[sandboxMech] ?? 0) < 3
-  const showLabNotice = step.kind === 'paramlab' && (raggyQuiet.paramlab ?? 0) < 3
 
   let footerLabel = 'Ship'
   let footerDisabled = !hasPlayableResponse(response) && !checked
@@ -938,30 +919,42 @@ export default function LearnRunner() {
   return (
     <main className="vignette relative mx-auto flex min-h-dvh max-w-6xl flex-col px-3 py-4 sm:px-4 sm:py-6">
       <div className="app-atmosphere" aria-hidden />
-      <header className="flex flex-wrap items-center gap-2 font-code text-xs text-mid">
-        <Link to={`/world/${world.world.id}`} className="hover:text-hi">← Tower</Link>
-        {isOn('pipelineStrip') && !hideTeachChrome(world.world.id) && (
-          <>
-            <span className="mx-2 hidden h-3 w-px bg-line sm:inline" aria-hidden />
-            <PipelineMini highlight={safeHighlight(world.world.id)} />
-          </>
-        )}
-        <span className="ml-auto tabular-nums">
-          {index + 1}/{steps.length} {isOn('combo') && combo.streak >= 2 && <span className="ml-2 text-generation">combo ×{comboMultiplier(combo)}</span>}
-        </span>
+      <header className="border-b border-line pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Link to={`/world/${world.world.id}`} className="inline-flex min-h-11 items-center font-ui text-sm text-mid hover:text-hi">← Tower</Link>
+          <p className="font-ui text-sm font-semibold text-hi sm:ml-auto">{world.world.title} · Level {depth}: {towerAltitudeTitle(world.world.id, depth)}</p>
+          {attemptRecorded && !finished && <Button variant="ghost" onClick={() => setFinished(true)}>View results</Button>}
+        </div>
+        <StepTrail labels={labels} completed={completed} current={finished ? null : index} onNavigate={visitActivity} />
+        <p role="status" className="mt-1 font-ui text-sm text-mid">{finished ? 'All activities completed' : `${labels[index]} · Step ${index + 1} of ${steps.length} · ${steps.length - index - 1} ${steps.length - index - 1 === 1 ? 'step' : 'steps'} after this`}</p>
       </header>
-      <div className="mt-3 h-1 overflow-hidden rounded bg-line" aria-hidden>
-        <div className="rq-meter-fill rounded bg-retrieval" style={{ transform: `scaleX(${progressPct / 100})` }} />
-      </div>
-
+      {finished && renderRecap()}
+      {steps.map((activity, position) => {
+        if (!visited.has(position) && position !== index) return null
+        const step = activity
+        const activityDraft = drafts[position] ?? EMPTY_ACTIVITY
+        const { response, checked, hintTier } = activityDraft
+        const lastCorrect = activityDraft.correct
+        const setResponse: React.Dispatch<React.SetStateAction<Response | null>> = (value) => updateDraft(position, (previous) => ({ ...previous, response: typeof value === 'function' ? value(previous.response) : value }))
+        const setHintTier = (value: HintTier) => updateDraft(position, (previous) => ({ ...previous, hintTier: value }))
+        const isExplain = step.kind === 'explain'
+        const isSandbox = step.kind === 'sandbox'
+        const explainPanel = isExplain ? step.lesson.panels[step.panel] : undefined
+        const isLastExplain = isExplain && step.panel >= explainCount - 1
+        const sandboxMech = isSandbox ? sandboxMechanic(step.lesson.sandbox) : null
+        const showSandboxNotice = sandboxMech != null && (raggyQuiet[sandboxMech] ?? 0) < 3
+        const showLabNotice = step.kind === 'paramlab' && (raggyQuiet.paramlab ?? 0) < 3
+        return (
       <section
-        key={`${step.kind}-${stepIdentity}`}
-        className="card-in mt-4 flex-1"
+        key={position}
+        hidden={finished || position !== index}
+        aria-label={labels[position]}
+        className="mt-5 flex-1"
       >
         {step.kind === 'lab' && (
-          <div className="mx-auto max-w-3xl">
+          <div className="mx-auto max-w-6xl">
             {canSkipRealLab && !realLabIntroPending && (
-              <p className="mb-3 rounded-sm border border-line bg-base p-3 font-code text-xs leading-relaxed text-mid" role="status">
+              <p className="mb-3 rounded-sm border border-line bg-base p-3 font-ui text-sm leading-relaxed text-mid" role="status">
                 {realLabSolvedPersisted
                   ? step.lab.activityMode === 'guidedDemo' ? 'You completed this demonstration before. Explore it again, or skip to the questions.' : 'You solved this lab before. Try it again from the starting setup, or skip to the questions.'
                   : 'This level was already cleared. Lab not tried yet; you can skip it and continue.'}
@@ -969,7 +962,8 @@ export default function LearnRunner() {
             )}
             <RealParamLab
               lab={step.lab}
-              introPending={realLabIntroPending}
+              active={!finished && position === index}
+              introPending={!labIntroSeen}
               onIntroComplete={completeLabIntro}
               onStateChange={onLabStateChange}
               solved={realLabLocked}
@@ -983,21 +977,21 @@ export default function LearnRunner() {
 
         {step.kind === 'paramlab' && isOn('simParamLab') && (
           <div className="mx-auto max-w-2xl rounded-sm border border-line bg-raised p-4 sm:p-5">
-            <p className="font-code text-[11px] uppercase tracking-widest text-mid">lab · tune the pipeline</p>
+            <p className="font-ui text-xs uppercase tracking-widest text-mid">lab · tune the pipeline</p>
             <h2 className="mt-2 font-display text-lg font-bold leading-snug">Hit the targets. Feel the tradeoffs.</h2>
-            <p className="mt-1 font-code text-xs leading-relaxed text-mid">
+            <p className="mt-1 font-ui text-sm leading-relaxed text-mid">
               Drag chunk, k, overlap, hybrid, and rerank. Run is free — Ship when every chip is green.
             </p>
             {isOn('mascot') && showLabNotice && (
               <div className="mt-3 flex items-start gap-2 rounded-sm border border-dashed border-line bg-base p-3">
                 <Raggy mood="think" size={40} className="shrink-0" />
-                <p className="font-code text-xs leading-relaxed text-mid italic">{raggyNotice('paramlab')}</p>
+                <p className="font-ui text-sm leading-relaxed text-mid italic">{raggyNotice('paramlab')}</p>
               </div>
             )}
             <div className="mt-4">
               <ParamLab goals={step.goals} onGoalsMet={setLabMet} />
             </div>
-            {isOn('hints') && (
+            {isOn('hints') && !finished && position === index && (
               <HintLadder
                 hints={paramLabHints(world.world.id, depth)}
                 tier={hintTier}
@@ -1011,44 +1005,28 @@ export default function LearnRunner() {
         {isExplain && explainPanel && (
           <div className="mx-auto max-w-2xl">
             <div className="rounded-sm border border-line bg-raised p-4 sm:p-5">
-              <p className="font-code text-[11px] uppercase tracking-widest text-mid">
-                explain · depth {depth} · panel {step.panel + 1}/{explainCount} · {world.world.title}
-              </p>
-              {!hideTeachChrome(world.world.id) && (() => {
-                try {
-                  const gloss = getGlossary()
-                  const newTerms = gloss.filter((g) => g.firstIntroduced.worldId === world.world.id && g.firstIntroduced.depth === depth)
-                  const cov = glossaryCoverage(gloss, lessonsSeenMap ?? {})
-                  return (
-                    <p className="mt-1 font-code text-[11px] text-mid">
-                      {newTerms.length > 0 ? `New: ${newTerms.map((t) => t.term).join(' · ')}` : 'No new terms — building on what you know'} · Glossary {cov.seen}/{cov.total}
-                    </p>
-                  )
-                } catch {
-                  return <p className="mt-1 font-code text-[11px] text-mid">Glossary · explore terms as you learn</p>
-                }
-              })()}
               <h2 className="mt-2 font-display text-2xl font-extrabold leading-tight tracking-tight text-hi">
                 <LinkifiedText text={explainPanel.title} />
               </h2>
-              <p className="mt-2 font-ui text-sm leading-relaxed text-mid">
+              <p className="mt-3 max-w-[70ch] font-ui text-body text-mid">
                 <LinkifiedText text={explainPanel.body} />
               </p>
               <div className="mt-4">
                 <VisualFor visual={explainPanel.visual} lesson={step.lesson} worldId={world.world.id} depth={depth} />
                 {explainPanel.caption && (
-                  <p className="mt-1.5 text-center font-code text-[11px] text-mid">{explainPanel.caption}</p>
+                  <p className="mt-2 text-center font-ui text-xs text-mid">{explainPanel.caption}</p>
                 )}
               </div>
               {explainPanel.sources?.length ? (
-                <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 font-code text-xs text-mid">
+                <details className="mt-4 font-ui text-sm text-mid"><summary className="flex min-h-11 cursor-pointer items-center">Sources</summary><div className="flex flex-wrap gap-x-4">
                   {explainPanel.sources.map((source) => (
-                    <a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-hi">
+                    <a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-hi">
                       {source.title}
                     </a>
                   ))}
-                </div>
+                </div></details>
               ) : null}
+              <Definitions texts={[explainPanel.title, explainPanel.body]} />
               <ReportLink id={`${world.world.id}.d${depth}.panel${step.panel + 1}`} worldId={world.world.id} depth={depth} />
             </div>
             {isLastExplain && <InTheWildCallout worldId={world.world.id} depth={depth} />}
@@ -1058,15 +1036,15 @@ export default function LearnRunner() {
         {isSandbox && (
           <div className="mx-auto max-w-2xl grid gap-4">
             <div className="rounded-sm border border-line bg-raised p-4">
-              <p className="font-code text-[11px] uppercase tracking-widest text-mid">demo · play before you’re graded</p>
+              <p className="font-ui text-xs uppercase tracking-widest text-mid">demo · play before you’re graded</p>
               <h2 className="mt-2 font-display text-xl font-bold">Try it. Break it.</h2>
-              <p className="mt-1 font-code text-xs leading-relaxed text-mid">
+              <p className="mt-1 font-ui text-sm leading-relaxed text-mid">
                 Adjust controls, watch the diagram. No score here — Continue is the green.
               </p>
               {isOn('mascot') && showSandboxNotice && sandboxMech && (
                 <div className="mt-3 flex items-start gap-2 rounded-sm border border-dashed border-line bg-base p-3">
                   <Raggy mood="think" size={40} className="shrink-0" />
-                  <p className="font-code text-xs leading-relaxed text-mid italic">{raggyNotice(sandboxMech)}</p>
+                  <p className="font-ui text-sm leading-relaxed text-mid italic">{raggyNotice(sandboxMech)}</p>
                 </div>
               )}
             </div>
@@ -1084,14 +1062,15 @@ export default function LearnRunner() {
           return (
             <div className="mx-auto max-w-2xl">
               <div className="rounded-sm border border-line bg-raised p-4 sm:p-5">
-                <p className="font-code text-[11px] uppercase tracking-widest text-mid">
-                  {step.kind === 'scenario' ? 'do · scenario challenge' : `check · quiz · ${step.item.format}`}
+                <p className="font-ui text-sm text-mid">
+                  {step.kind === 'scenario' ? 'Scenario challenge' : `Check · quiz · ${step.item.format}`}
                 </p>
                 <h2 className="mt-2 font-display text-lg font-bold leading-snug"><LinkifiedText text={step.item.prompt} /></h2>
 
                 {step.kind === 'scenario' ? (
                   <ScenarioPrompt
                     item={step.item}
+                    active={!finished && position === index}
                     locked={checked}
                     value={typeof response === 'number' ? response : null}
                     onChange={(i) => setResponse(i)}
@@ -1111,14 +1090,15 @@ export default function LearnRunner() {
                             {isOn('mascot') && (
                               <p className={`font-code text-xs font-bold ${lastCorrect ? 'text-evalmint' : 'text-danger'}`}>{raggySays(lastCorrect ? 'correct' : 'wrong', index)}</p>
                             )}
-                            <p className="mt-1 font-code text-xs leading-relaxed text-mid"><LinkifiedText text={step.item.explanation} /></p>
+                            <p className="mt-2 font-ui text-body text-mid"><LinkifiedText text={step.item.explanation} /></p>
                           </div>
                         </div>
                       </div>
                     )}
                   </>
                 )}
-                {isOn('hints') && (
+                <Definitions texts={[step.item.prompt, ...(step.kind === 'scenario' ? [step.item.situation] : []), ...(checked ? [step.item.explanation] : [])]} />
+                {isOn('hints') && !finished && position === index && (
                   <HintLadder
                     hints={resolveHints(step.item, formatHints(step.kind === 'quiz' ? step.item.format : 'scenario'))}
                     tier={hintTier}
@@ -1131,8 +1111,15 @@ export default function LearnRunner() {
           )
         })()}
       </section>
+        )
+      })}
 
-      {!(step.kind === 'lab' && realLabIntroPending) && <footer className="mx-auto mt-4 flex w-full max-w-2xl flex-wrap items-center gap-2 lg:max-w-none">
+      {!finished && !(step.kind === 'lab' && realLabIntroPending) && <ActionBar>
+        {((step.kind === 'lab' && !realLabLocked && !labShipDraft?.canShip) || (step.kind !== 'lab' && footerDisabled)) && (
+          <p className="basis-full font-ui text-sm text-mid">{step.kind === 'lab'
+            ? step.lab.activityMode === 'guidedDemo' ? 'Inspect both demonstration steps to continue.' : step.lab.activityMode === 'evidencePractice' ? 'Inspect the evidence and check your decision before Ship.' : 'Meet the requirements and complete the investigation before Ship.'
+            : step.kind === 'paramlab' ? 'Meet every requirement before Ship.' : 'Choose an answer before Ship.'}</p>
+        )}
         {step.kind === 'paramlab' && labShippedPersisted && !labShippedThisVisit && labMet && (
           <Button className="min-w-[8rem]" onClick={continueParamLab}>
             Continue →
@@ -1156,11 +1143,11 @@ export default function LearnRunner() {
           <Button variant="ghost" onClick={jumpToRealLab}>Go to lab →</Button>
         )}
         {step.kind === 'lab' ? (
-          <span className="hidden font-code text-[11px] text-mid sm:inline">
+          <span className="hidden font-ui text-xs text-mid sm:inline">
             ⏎ to {realLabIntroPending ? 'start' : realLabLocked || step.lab.activityMode === 'guidedDemo' ? 'continue' : labShipDraft?.canShip ? 'ship' : step.lab.activityMode === 'evidencePractice' ? 'inspect the evidence' : 'tune'}
           </span>
         ) : (
-          <span className="hidden font-code text-[11px] text-mid sm:inline">
+          <span className="hidden font-ui text-xs text-mid sm:inline">
             ⏎ to{' '}
             {step.kind === 'paramlab'
               ? paramLabCanShip
@@ -1173,7 +1160,7 @@ export default function LearnRunner() {
                 : 'ship'}
           </span>
         )}
-      </footer>}
+      </ActionBar>}
     </main>
   )
 }

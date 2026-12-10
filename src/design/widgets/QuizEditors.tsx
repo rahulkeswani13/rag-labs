@@ -81,7 +81,7 @@ export function ClozeEditor({ item, locked, value, onChange }: { item: { id?: st
   }
   return (
     <div className="grid gap-4">
-      <p className="font-ui text-base leading-loose text-hi">
+      <p className="font-ui text-body leading-loose text-hi">
         {parts.map((seg, i) => (
           <span key={i}>
             {seg}
@@ -276,7 +276,7 @@ export function NumericEditor({ item, locked, value, onChange }: { item: { answe
           setDraft(raw)
           onChange(parseNumericInput(raw))
         }}
-        className={`min-h-11 w-40 rounded-sm border px-3 font-code text-base tabular-nums outline-none ${
+        className={`min-h-11 w-40 rounded-sm border px-3 font-code text-body tabular-nums outline-none ${
           locked
             ? 'border-line bg-line/30 opacity-70'
             : inRange

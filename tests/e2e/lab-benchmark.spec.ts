@@ -168,6 +168,18 @@ test('moving passages changes the actual context placement and Ship gate', async
   const investigation = page.getByRole('region', { name: 'Your investigation', exact: true })
   await expect(investigation.getByRole('list', { name: 'Arrange search context', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Ship', exact: true })).toBeDisabled()
+  const passage = investigation.locator('[data-passage-id]').first()
+  const fullPassage = passage.locator('details')
+  const disclosure = fullPassage.locator('summary')
+  await disclosure.focus()
+  await page.keyboard.press('Enter')
+  await expect(fullPassage).toHaveAttribute('open', '')
+  await expect(fullPassage.locator('p')).toBeVisible()
+  expect((await fullPassage.locator('p').textContent())!.length).toBeGreaterThan(80)
+  await expect(page.getByRole('button', { name: 'Ship', exact: true })).toBeDisabled()
+  await expect(page.getByRole('navigation', { name: 'Level activities' }).locator('button[aria-current="step"]')).toHaveAccessibleName(/^Lab/)
+  await page.keyboard.press('Enter')
+  await expect(fullPassage).not.toHaveAttribute('open', '')
   await investigation.getByRole('button', { name: 'Move passage 4 up', exact: true }).focus()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('button', { name: 'Ship', exact: true })).toBeDisabled()
@@ -178,6 +190,32 @@ test('moving passages changes the actual context placement and Ship gate', async
   await page.getByRole('button', { name: 'Ship', exact: true }).click()
   const config = await page.evaluate(() => JSON.parse(localStorage.getItem('ragquest-progress') ?? '{}').state.progress.labsSolved['context-eng.d2.lab'].bestConfig)
   expect(config['exercise:context-order']).toBeTruthy()
+})
+
+test('calculation answers sit beside their ranking on desktop and follow it on mobile', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ragquest-progress', JSON.stringify({ version: 11, state: { progress: { labIntroSeen: true } } })))
+  for (const width of [1280, 360]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/world/eval-metrics/play/3')
+    for (const panel of getLesson('eval-metrics', 3)!.panels) {
+      await expect(page.getByRole('heading', { name: panel.title, exact: true })).toBeVisible()
+      await page.getByRole('button', { name: /^(Continue →|To the lab →)$/ }).click()
+    }
+    const ranking = page.getByRole('region', { name: 'Labeled ranking for calculation' })
+    const answers = page.getByRole('region', { name: 'Lab controls', exact: true })
+    await expect(ranking).toBeVisible()
+    await expect(answers).toBeVisible()
+    const sourceBounds = (await ranking.boundingBox())!
+    const answerBounds = (await answers.boundingBox())!
+    if (width === 1280) {
+      expect(sourceBounds.x).toBeGreaterThan(answerBounds.x + answerBounds.width)
+      expect(Math.abs(sourceBounds.y - answerBounds.y)).toBeLessThan(2)
+    } else {
+      expect(sourceBounds.y + sourceBounds.height).toBeLessThanOrEqual(answerBounds.y)
+    }
+    await expect(page.getByRole('button', { name: 'Ship', exact: true })).toBeDisabled()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
 })
 
 test('release review gates Ship on the action supported by the recorded sample', async ({ page }) => {

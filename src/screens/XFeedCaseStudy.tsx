@@ -54,7 +54,7 @@ function subtotalText(value: number): string {
 
 function SourceAttribution({ href }: { href: string }) {
   return (
-    <p className="mt-2 font-code text-[10px] leading-relaxed text-mid">
+    <p className="mt-2 font-code text-xs leading-relaxed text-mid">
       <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-hi focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-retrieval">
         {X_SOURCE.attribution}
       </a>
@@ -110,17 +110,17 @@ function PublishedWeightExercise() {
   const paramsUrl = xSourceUrl('home-mixer/params/param.rs')
 
   return (
-    <section aria-labelledby="published-score-title" className="border-t border-line pt-8 sm:pt-10">
+    <section id="scoring" aria-labelledby="published-score-title" className="scroll-mt-20 border-t border-line pt-8 sm:pt-10">
       <h2 id="published-score-title" className="max-w-3xl font-display text-2xl font-bold leading-tight tracking-tight sm:text-3xl">
         A weight multiplies a predicted action probability
       </h2>
-      <p className="mt-3 max-w-3xl font-ui text-base leading-relaxed text-mid">
+      <p className="mt-3 max-w-3xl font-ui text-body leading-relaxed text-mid">
         The published scoring code combines weighted predictions. These coefficients are not counts of actual likes or shares, and this exercise is not a full feed score.
       </p>
 
       <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)] lg:items-start">
         <div className="min-w-0">
-          <h3 className="font-code text-xs font-bold uppercase tracking-widest text-mid">Published defaults used here</h3>
+          <h3 className="font-ui text-sm font-semibold text-mid">Published defaults used here</h3>
           <dl className="mt-3 divide-y divide-line border-y border-line">
             {weights.map((weight) => (
               <div key={weight.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2.5">
@@ -133,7 +133,7 @@ function PublishedWeightExercise() {
             href={paramsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-2 inline-flex min-h-11 items-center font-code text-xs text-retrieval underline underline-offset-4 hover:text-hi focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-retrieval"
+            className="mt-2 inline-flex min-h-11 items-center font-ui text-sm text-retrieval underline underline-offset-4 hover:text-hi focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-retrieval"
           >
             Open the pinned parameter file
           </a>
@@ -141,15 +141,15 @@ function PublishedWeightExercise() {
         </div>
 
         <div className="border-y border-line py-3 lg:border-y-0 lg:border-l lg:pl-5">
-          <p className="font-code text-xs font-bold uppercase tracking-widest text-mid">The limited calculation</p>
-          <p className="mt-2 font-ui text-sm leading-relaxed text-hi">
+          <p className="font-ui text-sm font-semibold text-mid">The limited calculation</p>
+          <p className="mt-2 font-ui text-body leading-relaxed text-hi">
             For each candidate, add <span className="font-code">weight × P(action)</span> for Like and Copy-link share only.
           </p>
           <a
             href={formulaUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-2 inline-flex min-h-11 items-center font-code text-xs text-retrieval underline underline-offset-4 hover:text-hi focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-retrieval"
+            className="mt-2 inline-flex min-h-11 items-center font-ui text-sm text-retrieval underline underline-offset-4 hover:text-hi focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-retrieval"
           >
             Read the pinned scoring arithmetic
           </a>
@@ -160,16 +160,16 @@ function PublishedWeightExercise() {
       <div className="mt-6">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h3 className="font-display text-xl font-bold">Set exercise probabilities</h3>
-          <span className="font-code text-[10px] uppercase tracking-widest text-generation">Hypothetical inputs</span>
+          <span className="font-ui text-sm text-generation">Hypothetical inputs</span>
         </div>
-        <p className="mt-1 max-w-3xl font-ui text-sm leading-relaxed text-mid">
+        <p className="mt-1 max-w-3xl font-ui text-body leading-relaxed text-mid">
           Start with the sample predictions below, then change any value. The subtotal is calculated directly from your inputs and the pinned defaults.
         </p>
 
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           {(['a', 'b'] as const).map((candidate) => (
             <fieldset key={candidate} className="min-w-0 border-t border-line pt-3">
-              <legend className="font-code text-xs font-bold uppercase tracking-widest text-hi">Candidate {candidate.toUpperCase()}</legend>
+              <legend className="font-ui text-sm font-semibold text-hi">Candidate {candidate.toUpperCase()}</legend>
               <div className="mt-2 grid gap-3">
                 {weights.map((weight) => (
                   <label key={weight.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_6rem] items-center gap-3">
@@ -198,7 +198,7 @@ function PublishedWeightExercise() {
         </div>
 
         <fieldset className="mt-5 border-y border-line py-3">
-          <legend className="font-code text-xs font-bold uppercase tracking-widest text-hi">Which candidate has the higher two-action subtotal?</legend>
+          <legend className="font-ui text-sm font-semibold text-hi">Which candidate has the higher two-action subtotal?</legend>
           <div className="mt-2 flex flex-wrap gap-2">
             {([
               ['a', 'Candidate A'],
@@ -230,7 +230,7 @@ function PublishedWeightExercise() {
 
         {revealed && (
           <div className="mt-4 overflow-hidden border-y border-line">
-            <p aria-live="polite" className={`py-2 font-ui text-sm font-semibold ${
+            <p aria-live="polite" className={`py-2 font-ui text-body font-semibold ${
               (prediction === 'a' && candidateScores.a.subtotal > candidateScores.b.subtotal) ||
               (prediction === 'b' && candidateScores.b.subtotal > candidateScores.a.subtotal) ||
               (prediction === 'tie' && candidateScores.a.subtotal === candidateScores.b.subtotal)
@@ -238,7 +238,7 @@ function PublishedWeightExercise() {
             }`}>
               {winner} {prediction === (candidateScores.a.subtotal === candidateScores.b.subtotal ? 'tie' : candidateScores.a.subtotal > candidateScores.b.subtotal ? 'a' : 'b') ? 'Your prediction is correct.' : 'Compare your prediction with the arithmetic below.'}
             </p>
-            <div className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2 py-2 font-code text-[10px] uppercase tracking-widest text-mid">
+            <div className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2 py-2 font-ui text-sm text-mid">
               <span>Contribution</span>
               <span>Candidate A</span>
               <span>Candidate B</span>
@@ -261,23 +261,23 @@ function PublishedWeightExercise() {
               })}
             </dl>
             <div className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2 border-t border-line py-3">
-              <span className="font-code text-xs font-bold uppercase tracking-widest text-mid">Subtotal</span>
+              <span className="font-ui text-sm font-semibold text-mid">Subtotal</span>
               <output aria-label="Candidate A calculated subtotal" className="font-code text-sm font-bold tabular-nums text-hi">{subtotalText(candidateScores.a.subtotal)}</output>
               <output aria-label="Candidate B calculated subtotal" className="font-code text-sm font-bold tabular-nums text-hi">{subtotalText(candidateScores.b.subtotal)}</output>
             </div>
           </div>
         )}
-        <p className="mt-1 max-w-3xl font-ui text-xs leading-relaxed text-mid">
+        <p className="mt-1 max-w-3xl font-ui text-body leading-relaxed text-mid">
           This arithmetic omits other model outputs, filters, diversity, runtime settings, and later ranking stages. It says nothing about observed actions or measured reach.
         </p>
         <SourceAttribution href={formulaUrl} />
 
         <details className="mt-5 border-t border-line pt-3">
-          <summary className="press flex min-h-11 cursor-pointer items-center font-code text-xs font-bold text-retrieval underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-retrieval">
+          <summary className="press flex min-h-11 cursor-pointer items-center font-ui text-sm font-bold text-retrieval underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-retrieval">
             See the other published default coefficients
           </summary>
           <div className="mt-2">
-            <p className="font-ui text-sm leading-relaxed text-mid">
+            <p className="font-ui text-body leading-relaxed text-mid">
               The full published parameter list includes additional positive and negative terms. Each row links to the pinned source line.
             </p>
             <ul className="mt-2 divide-y divide-line border-y border-line">
@@ -286,7 +286,7 @@ function PublishedWeightExercise() {
                   <span className="font-ui text-sm text-hi">{weight.label}</span>
                   <span className="flex items-center gap-3">
                     <b className="font-code text-xs tabular-nums text-hi">{coefficient(weight.weight)}</b>
-                    <a href={weight.url} target="_blank" rel="noopener noreferrer" aria-label={`Source for ${weight.label} weight`} className="inline-flex min-h-11 items-center font-code text-[10px] text-retrieval underline underline-offset-2 hover:text-hi focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-retrieval">Source</a>
+                    <a href={weight.url} target="_blank" rel="noopener noreferrer" aria-label={`Source for ${weight.label} weight`} className="inline-flex min-h-11 min-w-11 items-center font-ui text-sm text-retrieval underline underline-offset-2 hover:text-hi focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-retrieval">Source</a>
                   </span>
                 </li>
               ))}
@@ -306,7 +306,7 @@ export default function XFeedCaseStudy() {
   return (
     <main className="mx-auto max-w-6xl px-4 pb-12 sm:px-6">
       <nav aria-label="Breadcrumb" className="pt-5">
-        <Link to="/" className="press inline-flex min-h-11 items-center gap-2 rounded-sm pr-3 font-code text-xs font-bold text-mid underline underline-offset-4 hover:text-hi focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-retrieval">
+        <Link to="/" className="press inline-flex min-h-11 items-center gap-2 rounded-sm pr-3 font-ui text-sm font-bold text-mid underline underline-offset-4 hover:text-hi focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-retrieval">
           <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="h-4 w-4">
             <path d="m10 3.5-5 4.5 5 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
@@ -314,24 +314,45 @@ export default function XFeedCaseStudy() {
         </Link>
       </nav>
 
-      <header className="mt-6 max-w-4xl">
+      <header id="overview" className="mt-6 max-w-4xl scroll-mt-20">
         <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">
           How a feed retrieves and ranks posts
         </h1>
-        <p className="mt-4 max-w-3xl font-ui text-base leading-relaxed text-mid sm:text-lg">
+        <p className="mt-4 max-w-3xl font-ui text-body leading-relaxed text-mid sm:text-lg">
           X&apos;s For You feed is a recommender, not RAG. It has no generation step: it retrieves and ranks posts for predicted engagement, while RAG retrieves evidence to support an answer.
         </p>
-        <p className="mt-2 font-code text-[11px] leading-relaxed text-mid">
+        <p className="mt-2 font-code text-xs leading-relaxed text-mid">
           Architecture and coefficients from the {X_SOURCE.checkedAt} source snapshot · commit <span className="select-all">{X_SOURCE.sha}</span>
         </p>
       </header>
+
+      <nav aria-label="Case study sections" className="-mx-4 mt-6 border-y border-line bg-base px-4 sm:-mx-6 sm:px-6">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2">
+          {[
+            ['Overview', '#overview'],
+            ['Scoring', '#scoring'],
+            ['Mini-feed', '#mini-feed-exercise'],
+            ['Comparison', '#comparison'],
+          ].map(([label, href]) => (
+            <a key={label} href={href} className="press inline-flex min-h-11 items-center rounded-sm px-3 font-ui text-sm font-semibold text-mid underline-offset-4 hover:text-hi hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-retrieval">
+              {label}
+            </a>
+          ))}
+        </div>
+      </nav>
+
+      <p className="mt-4">
+        <a href="#mini-feed-exercise" className="press inline-flex min-h-11 items-center rounded-sm border border-retrieval bg-retrieval px-3 font-ui text-sm font-semibold text-on-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-retrieval">
+          Jump to the interactive mini-feed exercise
+        </a>
+      </p>
 
       <section aria-labelledby="feed-pipeline-title" className="mt-9 border-t border-line pt-8 sm:mt-12 sm:pt-10">
         <div className="max-w-3xl">
           <h2 id="feed-pipeline-title" className="font-display text-2xl font-bold leading-tight tracking-tight sm:text-3xl">
             The feed pipeline has five stages
           </h2>
-          <p className="mt-3 font-ui text-sm leading-relaxed text-mid sm:text-base">
+          <p className="mt-3 font-ui text-body leading-relaxed text-mid sm:text-body">
             The diagram below is an original summary of the pinned architecture. Its RAG labels compare each stage&apos;s role; they do not mean the systems share an objective.
           </p>
         </div>
@@ -339,14 +360,14 @@ export default function XFeedCaseStudy() {
         <ol aria-label="Feed stages and their RAG analogies" className="x-feed-pipeline mt-6">
           {PIPELINE_STAGES.map((stage, index) => (
             <li key={stage.title} className="x-feed-pipeline-step">
-              <span aria-hidden="true" className="font-code text-[10px] font-bold tabular-nums text-retrieval">0{index + 1}</span>
-              <h3 className="mt-1 font-display text-base font-bold leading-snug text-hi">{stage.title}</h3>
-              <p className="mt-1 font-ui text-sm leading-relaxed text-mid">{stage.detail}</p>
-              <p className="mt-2 font-ui text-xs leading-relaxed text-hi"><span className="font-semibold text-retrieval">RAG role:</span> {stage.rag}</p>
+              <span aria-hidden="true" className="font-code text-xs font-bold tabular-nums text-retrieval">0{index + 1}</span>
+              <h3 className="mt-1 font-display text-lg font-bold leading-snug text-hi">{stage.title}</h3>
+              <p className="mt-1 font-ui text-body leading-relaxed text-mid">{stage.detail}</p>
+              <p className="mt-2 font-ui text-body leading-relaxed text-hi"><span className="font-semibold text-retrieval">RAG role:</span> {stage.rag}</p>
             </li>
           ))}
         </ol>
-        <p className="mt-4 max-w-3xl font-ui text-sm leading-relaxed text-mid">
+        <p className="mt-4 max-w-3xl font-ui text-body leading-relaxed text-mid">
           Source: <a href={readmeUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-retrieval underline underline-offset-4 hover:text-hi focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-retrieval">{X_SOURCE.repo} README at {X_SOURCE.sha.slice(0, 7)}</a>. {X_SOURCE.attribution}
         </p>
         <ReportLink id="x-feed.pipeline" worldId="x-feed" depth="case-study" />
@@ -356,28 +377,28 @@ export default function XFeedCaseStudy() {
 
       <XFeedMiniLab />
 
-      <section aria-labelledby="feed-difference-title" className="border-t border-line pt-8 sm:pt-10">
+      <section id="comparison" aria-labelledby="feed-difference-title" className="scroll-mt-20 border-t border-line pt-8 sm:pt-10">
         <h2 id="feed-difference-title" className="max-w-3xl font-display text-2xl font-bold leading-tight tracking-tight sm:text-3xl">
           What changes when the goal changes?
         </h2>
-        <p className="mt-3 max-w-3xl font-ui text-sm leading-relaxed text-mid sm:text-base">
+        <p className="mt-3 max-w-3xl font-ui text-body leading-relaxed text-mid sm:text-body">
           A feed can share retrieval mechanics with RAG while optimizing for a different outcome.
         </p>
         <dl className="mt-5 divide-y divide-line border-y border-line">
           <div className="grid gap-1 py-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
-            <dt className="font-code text-xs font-bold uppercase tracking-widest text-agentic">Generation</dt>
+            <dt className="font-ui text-sm font-semibold text-agentic">Generation</dt>
             <dd className="font-ui text-sm leading-relaxed text-hi">The feed selects posts; it does not generate an answer. RAG passes retrieved evidence to a generator.</dd>
           </div>
           <div className="grid gap-1 py-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
-            <dt className="font-code text-xs font-bold uppercase tracking-widest text-agentic">Objective</dt>
+            <dt className="font-ui text-sm font-semibold text-agentic">Objective</dt>
             <dd className="font-ui text-sm leading-relaxed text-hi">The published scorer combines predicted engagement signals. RAG checks whether an answer is supported by its evidence.</dd>
           </div>
           <div className="grid gap-1 py-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
-            <dt className="font-code text-xs font-bold uppercase tracking-widest text-agentic">Freshness</dt>
+            <dt className="font-ui text-sm font-semibold text-agentic">Freshness</dt>
             <dd className="font-ui text-sm leading-relaxed text-hi">A feed often relies on recent posts. RAG freshness depends on how current the indexed source needs to be.</dd>
           </div>
           <div className="grid gap-1 py-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
-            <dt className="font-code text-xs font-bold uppercase tracking-widest text-agentic">Filters</dt>
+            <dt className="font-ui text-sm font-semibold text-agentic">Filters</dt>
             <dd className="font-ui text-sm leading-relaxed text-hi">Eligibility filters decide whether a post may appear. Relevance scoring orders eligible posts; it does not grant access.</dd>
           </div>
         </dl>
@@ -385,8 +406,8 @@ export default function XFeedCaseStudy() {
       </section>
 
       <footer className="mt-9 border-t border-line pt-4">
-        <p className="max-w-3xl font-ui text-sm leading-relaxed text-mid">{X_SOURCE.disclaimer}</p>
-        <p className="mt-1 font-code text-[10px] leading-relaxed text-mid">
+        <p className="max-w-3xl font-ui text-body leading-relaxed text-mid">{X_SOURCE.disclaimer}</p>
+        <p className="mt-1 font-code text-xs leading-relaxed text-mid">
           {X_SOURCE.attribution} Snapshot checked {X_SOURCE.checkedAt}; every source link is pinned to commit {X_SOURCE.sha.slice(0, 7)}.
         </p>
       </footer>

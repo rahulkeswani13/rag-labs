@@ -10,6 +10,11 @@
 > user. The evidence-backed lab redesign is on `codex/evidence-backed-labs`,
 > created from that merged main revision; its changes remain uncommitted.
 
+> **UI planning:** [Agreed UI improvement plan](docs/ui-improvement-plan.md),
+> updated October 10, 2026 with a mountain journey, spatial globe, and clickable
+> level step trail. Implemented and verified October 11, 2026;
+> [acceptance](docs/ui-acceptance.md) records the results and limits.
+
 ## 1. Locked decisions
 - Stack: Vite + React 19 + TypeScript + Tailwind v4 + Zustand (persist → localStorage)
 - Zero backend, zero signup, everything free; deploy Cloudflare Pages ($0)
@@ -753,6 +758,30 @@ The earlier all-60 acceptance does not close this new scope.
     Guided demos award participation XP without assessed-answer counters;
     practices require a current correct check. No inherited learning score or
     measured-transfer claim. All changes remain uncommitted.
+
+## UI improvement plan — implemented and verified
+
+Full scope and acceptance: [docs/ui-improvement-plan.md](docs/ui-improvement-plan.md).
+Direction: a credible adult learning lab with the momentum of a learning game.
+Keep evidence honesty, teaching altitudes, current feature switches, grading,
+and earned progress. This records the agreed UI work without reordering the
+remaining launch epics.
+
+- [x] 1 Readability: fix invisible text, interaction targets, typography, and surface hierarchy.
+- [x] 2 Home and tower: replace the criss-cross path with a mountain ascent and 12 world camps; prioritize Start/Continue; move globe markers into their real spatial positions; retain world emblems, truthful activity previews, and Incidents discovery.
+- [x] 3 Runner and labs: add a labeled clickable step trail with work preservation and guarded forward navigation; keep controls beside evidence, foreground meaningful differences, disclose secondary benchmark/provenance details, clarify states, and keep actions reachable.
+- [x] 4 Supporting pages: reshape Glossary lookup and X case-study navigation, improve Review, and make incident decisions select-then-apply.
+- [x] 5 Completion: show the actual accomplishment, earned progress, and next action with restrained accessible feedback.
+- [x] 6 Verification: desktop/mobile and both themes, mountain/globe access, step-trail state restoration and scoring guards, keyboard/accessibility, performance and regression gates, and documented acceptance.
+- [x] Home follow-up: lead with the globe on desktop and mobile, then Start/Continue and the Learning path. Keep the world index expandable and allow vertical touch scrolling over the globe. Verified with 16 targeted browser tests and a mobile swipe check.
+
+Acceptance: [docs/ui-acceptance.md](docs/ui-acceptance.md). Production build,
+970 unit tests, all 156 distinct browser cases (one transport rerun), content
+and corpus validation, the all-60 finite checker, accessibility matrix, and
+performance budget verified.
+
+Projected overall UI improvement: **6.5/10 → 8–8.5/10**, subject to execution
+and learner walkthroughs; no measured learning improvement is claimed.
 
 ## Backlog (deliberately not built)
 - counterfactual tinkerer beyond ParamLab ·

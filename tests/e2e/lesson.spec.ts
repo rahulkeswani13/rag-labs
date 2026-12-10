@@ -14,11 +14,11 @@ async function expectPanel(page: Page, worldId: string, depth: number, index: nu
 
 async function expectScenarioProvenance(page: Page, worldId: string, depth: number): Promise<void> {
   if (worldId === 'reranking' && depth === 3) {
-    await expect(page.getByText(/Measured on the corpus/i).first()).toBeVisible()
+    await expect(page.getByText(/Measured on the corpus/i).filter({ visible: true }).first()).toBeVisible()
   } else {
-    await expect(page.getByText(/Illustrative direction/i).first()).toBeVisible()
+    await expect(page.getByText(/Illustrative direction/i).filter({ visible: true }).first()).toBeVisible()
   }
-  await expect(page.getByText(/55%|60%|→ 80%|→ 90%/)).toHaveCount(0)
+  await expect(page.getByText(/55%|60%|→ 80%|→ 90%/).filter({ visible: true })).toHaveCount(0)
 }
 
 test.beforeEach(async ({ page }) => {
@@ -28,12 +28,12 @@ test.beforeEach(async ({ page }) => {
 test('complete a depth-1 lesson end to end and persist progress', async ({ page }) => {
   await page.goto('/')
 
-  await page.getByLabel(`Open world: ${worldOneTitle}`).first().click()
+  await page.getByRole('link', { name: /^Open World 1:/ }).click()
   await expect(page.getByRole('heading', { name: worldOneTitle })).toBeVisible()
 
   await expect(page.getByRole('button', { name: /^Learn$/ })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Drill' })).toHaveCount(0)
-  const playBtn = page.getByRole('button', { name: /^Play$/ }).first()
+  const playBtn = page.getByRole('button', { name: /^Start$/ }).first()
   await expect(playBtn).toBeVisible()
   await playBtn.click()
   await expectPanel(page, 'rag-basics', 1, 0)
@@ -44,7 +44,7 @@ test('complete a depth-1 lesson end to end and persist progress', async ({ page 
   await advanceLearnToScenario(page, 'rag-basics', 1)
   await expect(page.getByText(/scenario challenge/i).first()).toBeVisible({ timeout: 5000 })
   await expect(page.getByText(/watch the meters/i)).toHaveCount(0)
-  await expect(page.getByText(/higher is better/i).first()).toBeVisible()
+  await expect(page.getByText(/higher is better/i).filter({ visible: true }).first()).toBeVisible()
   await expectScenarioProvenance(page, 'rag-basics', 1)
 
   // The real lab is already shipped; answer the scenario and its two quiz checks.
@@ -85,11 +85,11 @@ test('/learn redirects to /play and no-lesson depth still clears', async ({ page
   await expect(page.getByText(/tune the pipeline/i)).toHaveCount(0)
 
   await page.goto('/world/rag-basics/play/4')
-  await expect(page.getByText(/explain · depth/i).first()).toBeVisible({ timeout: 5000 })
+  await expect(page.getByRole('button', { name: 'Explanation 1, current', exact: true })).toBeVisible({ timeout: 5000 })
   await expect(page.getByText(/512t|idea-shaped|ragas|bi-encoder|watch the meters/i)).toHaveCount(0)
   await advanceLearnToScenario(page, 'rag-basics', 4)
   await expect(page.getByText(/scenario challenge/i).first()).toBeVisible({ timeout: 5000 })
-  await expect(page.getByText(/lower is better/i).first()).toBeVisible()
+  await expect(page.getByText(/lower is better/i).filter({ visible: true }).first()).toBeVisible()
   await expectScenarioProvenance(page, 'rag-basics', 4)
 
   await page.getByRole('button', { name: correctAnswerText('rag-basics.d4.s1'), exact: true }).click()
@@ -98,7 +98,7 @@ test('/learn redirects to /play and no-lesson depth still clears', async ({ page
 
   // Scenario plus two depth-4 quiz checks.
   for (const itemId of ['rag-basics.d4.q1', 'rag-basics.d4.q2']) {
-    await expect(page.getByText(/check · quiz/i).first()).toBeVisible({ timeout: 5000 })
+    await expect(page.getByText(/check · quiz/i).filter({ visible: true }).first()).toBeVisible({ timeout: 5000 })
     await page.getByRole('button', { name: correctAnswerText(itemId), exact: true }).click()
     const ship = page.getByRole('button', { name: /^Ship$/ })
     await expect(ship).toBeEnabled({ timeout: 2000 })
@@ -109,7 +109,7 @@ test('/learn redirects to /play and no-lesson depth still clears', async ({ page
   }
 
   await expect(page.getByText(/REFLECT/i).first()).toBeVisible({ timeout: 8000 })
-  await expect(page.getByText(/100%/).first()).toBeVisible()
+  await expect(page.getByText(/100%/).filter({ visible: true }).first()).toBeVisible()
 
   await page.getByRole('button', { name: 'Back to tower' }).click()
   await expect(page.getByRole('heading', { name: worldOneTitle })).toBeVisible()
@@ -140,7 +140,7 @@ test('world 1 L3–5 explain and scenario stay teach-first', async ({ page }) =>
   await expectPanel(page, 'rag-basics', 3, 1)
   await expect(page.getByText('Recall@k').first()).toBeVisible()
   await advanceLearnToScenario(page, 'rag-basics', 3)
-  await expect(page.getByText(/higher is better/i).first()).toBeVisible()
+  await expect(page.getByText(/higher is better/i).filter({ visible: true }).first()).toBeVisible()
   await expectScenarioProvenance(page, 'rag-basics', 3)
   await expect(page.getByText(banned)).toHaveCount(0)
 
@@ -152,13 +152,13 @@ test('world 1 L3–5 explain and scenario stay teach-first', async ({ page }) =>
   await expectPanel(page, 'rag-basics', 4, 1)
   await expect(page.getByText('Lower wait is better.')).toBeVisible()
   await advanceLearnToScenario(page, 'rag-basics', 4)
-  await expect(page.getByText(/lower is better/i).first()).toBeVisible()
+  await expect(page.getByText(/lower is better/i).filter({ visible: true }).first()).toBeVisible()
   await expectScenarioProvenance(page, 'rag-basics', 4)
   await expect(page.getByText(banned)).toHaveCount(0)
 
   await page.goto('/world/rag-basics/play/5')
   await expectPanel(page, 'rag-basics', 5, 0)
-  await expect(page.getByText('Cite or stop')).toBeVisible()
+  await expect(page.getByText('Cite or stop', { exact: true })).toBeVisible()
   await expect(page.getByText(banned)).toHaveCount(0)
   await page.getByRole('button', { name: /Continue →/ }).click()
   await expectPanel(page, 'rag-basics', 5, 1)
@@ -176,7 +176,7 @@ test('world 2 L1 teaches before a real lab and direction-only scenario', async (
   await expectPanel(page, 'chunking', 1, 1)
   await advanceLearnToScenario(page, 'chunking', 1)
   await expect(page.getByText(/scenario challenge/i).first()).toBeVisible({ timeout: 5000 })
-  await expect(page.getByText(/higher is better/i).first()).toBeVisible()
+  await expect(page.getByText(/higher is better/i).filter({ visible: true }).first()).toBeVisible()
   await expectScenarioProvenance(page, 'chunking', 1)
   await page.getByRole('button', { name: correctAnswerText('chunking.d1.s1'), exact: true }).click()
   await expect(page.getByText(/↑ Up|↓ Down|→ No change/).first()).toBeVisible()
@@ -194,7 +194,7 @@ test('world 2 L3–5 explain and scenario stay teach-first', async ({ page }) =>
   await expectPanel(page, 'chunking', 3, 1)
   await expect(page.getByText('Recall@k').first()).toBeVisible()
   await advanceLearnToScenario(page, 'chunking', 3)
-  await expect(page.getByText(/recall@k/i).first()).toBeVisible()
+  await expect(page.getByText(/recall@k/i).filter({ visible: true }).first()).toBeVisible()
   await expectScenarioProvenance(page, 'chunking', 3)
   await expect(page.getByText(banned)).toHaveCount(0)
 
@@ -204,7 +204,7 @@ test('world 2 L3–5 explain and scenario stay teach-first', async ({ page }) =>
   await page.getByRole('button', { name: /Continue →/ }).click()
   await expectPanel(page, 'chunking', 4, 1)
   await advanceLearnToScenario(page, 'chunking', 4)
-  await expect(page.getByText(/lower is better/i).first()).toBeVisible()
+  await expect(page.getByText(/lower is better/i).filter({ visible: true }).first()).toBeVisible()
   await expectScenarioProvenance(page, 'chunking', 4)
   await expect(page.getByText(banned)).toHaveCount(0)
 
@@ -227,7 +227,7 @@ test('world 3 L1 teaches before a real lab and direction-only scenario', async (
   await expectPanel(page, 'embeddings', 1, 1)
   await advanceLearnToScenario(page, 'embeddings', 1)
   await expect(page.getByText(/scenario challenge/i).first()).toBeVisible({ timeout: 5000 })
-  await expect(page.getByText(/higher is better/i).first()).toBeVisible()
+  await expect(page.getByText(/higher is better/i).filter({ visible: true }).first()).toBeVisible()
   await expectScenarioProvenance(page, 'embeddings', 1)
   await page.getByRole('button', { name: correctAnswerText('embeddings.d1.s1'), exact: true }).click()
   await expect(page.getByText(/↑ Up|↓ Down|→ No change/).first()).toBeVisible()
@@ -244,7 +244,7 @@ test('world 3 L3–5 explain and scenario stay teach-first', async ({ page }) =>
   await expectPanel(page, 'embeddings', 3, 1)
   await expect(page.getByText('Cosine').first()).toBeVisible()
   await advanceLearnToScenario(page, 'embeddings', 3)
-  await expect(page.getByText(/recall@k/i).first()).toBeVisible()
+  await expect(page.getByText(/recall@k/i).filter({ visible: true }).first()).toBeVisible()
   await expectScenarioProvenance(page, 'embeddings', 3)
   await expect(page.getByText(banned)).toHaveCount(0)
 
@@ -255,7 +255,7 @@ test('world 3 L3–5 explain and scenario stay teach-first', async ({ page }) =>
   await page.getByRole('button', { name: /Continue →/ }).click()
   await expectPanel(page, 'embeddings', 4, 1)
   await advanceLearnToScenario(page, 'embeddings', 4)
-  await expect(page.getByText(/lower is better/i).first()).toBeVisible()
+  await expect(page.getByText(/lower is better/i).filter({ visible: true }).first()).toBeVisible()
   await expectScenarioProvenance(page, 'embeddings', 4)
   await expect(page.getByText(banned)).toHaveCount(0)
 
@@ -283,7 +283,7 @@ for (const worldId of laterWorlds) {
     await expectPanel(page, worldId, 1, 1)
     await advanceLearnToScenario(page, worldId, 1)
     await expect(page.getByText(/scenario challenge/i).first()).toBeVisible()
-    await expect(page.getByText(/higher is better/i).first()).toBeVisible()
+    await expect(page.getByText(/higher is better/i).filter({ visible: true }).first()).toBeVisible()
     await expectScenarioProvenance(page, worldId, 1)
   })
 
@@ -297,7 +297,7 @@ for (const worldId of laterWorlds) {
       await advanceLearnToScenario(page, worldId, depth)
       await expect(page.getByText(/scenario challenge/i).first()).toBeVisible()
       await expectScenarioProvenance(page, worldId, depth)
-      if (depth >= 4) await expect(page.getByText(/lower is better/i).first()).toBeVisible()
+      if (depth >= 4) await expect(page.getByText(/lower is better/i).filter({ visible: true }).first()).toBeVisible()
     }
   })
 }

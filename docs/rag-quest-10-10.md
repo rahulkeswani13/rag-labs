@@ -40,6 +40,12 @@ isProject: false
 
 # RAG Quest 10/10: real data, honest quizzes, focused launch
 
+> **Current UI authority:** the October 10 [UI improvement plan](ui-improvement-plan.md)
+> replaces the earlier globe-first Home, alternating world path, anonymous
+> level progress bar, and default navigation assumptions. The Phase 3 update
+> below records the replacement. Other launch work and feature boundaries stay
+> in their existing order.
+
 ## 0. Read this first (for the implementing AI)
 
 - **Starting point:** start from GitHub `main` at `e9c82dc`, the merge of PR #31 (issue 26 scenario evidence). The user's local `main` is 7 commits behind; the user runs `git pull --ff-only`.
@@ -372,6 +378,17 @@ Stored responses stay as the **original** index, so grading, saved misses, and t
 **Soft-launch checkpoint:** deploy a Cloudflare Pages preview and hand off to the user to share with 5–10 engineers. Phase 3 (home page and theme) can proceed during the soft launch. Phase 4 waits until the user has reviewed the feedback and says to continue, since that feedback may change the corpus or lab priorities.
 
 ## Phase 3: Home page, theme, and real globe
+
+> **October 10 UI update:** The agreed implementation in
+> [ui-improvement-plan.md](ui-improvement-plan.md), including its Home layout
+> follow-up, supersedes the Home details below. The globe leads on desktop and
+> mobile, followed by Start/Continue and the illustrated Learning path. Globe
+> markers use real projected world centroids and the world index can expand.
+> Level progress uses a labeled clickable activity trail with preserved work
+> and guarded continuation. Incidents is discoverable in the default four-item
+> navigation; when Problems is enabled, its entry retains the existing incident
+> destination. Feature defaults, curriculum, progression, data, and the remaining
+> epic order are unchanged. The original bullets below record the earlier spec.
 
 **Theme:**
 

@@ -6,6 +6,7 @@ test('launch nav shows learning destinations and hides switched-off links', asyn
   await expect(nav.getByRole('link', { name: 'Home' })).toBeVisible()
   await expect(nav.getByRole('link', { name: 'Review' })).toBeVisible()
   await expect(nav.getByRole('link', { name: 'Glossary' })).toBeVisible()
+  await expect(nav.getByRole('link', { name: 'Incidents' })).toBeVisible()
   await expect(nav.getByRole('link', { name: 'Problems' })).toHaveCount(0)
   await expect(nav.getByRole('link', { name: 'PROFILE' })).toHaveCount(0)
   await expect(nav.getByRole('link', { name: 'MEDALS' })).toHaveCount(0)
@@ -18,5 +19,5 @@ test('hidden routes redirect home', async ({ page }) => {
     await page.goto(path)
     await expect(page).toHaveURL(/\/$/)
   }
-  await expect(page.getByRole('heading', { name: /Learn RAG/ })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: /Learn retrieval-augmented generation/ })).toBeVisible()
 })

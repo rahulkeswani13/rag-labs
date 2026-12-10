@@ -39,17 +39,18 @@ async function seed(page: import('@playwright/test').Page, over: Record<string, 
 
 test('fresh map starts the course and shows the full unlocked path', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Learn RAG by running it.' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Start: What is RAG?' })).toHaveAttribute('href', '/world/rag-basics/play/1')
-  await expect(page.getByText('Every dot is a lesson or glossary term placed by all-MiniLM-L6-v2. Drag the globe to explore.')).toBeVisible()
-  await expect(page.locator('section[aria-labelledby="world-path-title"] a[aria-label^="Open world:"]')).toHaveCount(12)
+  await expect(page.getByRole('heading', { name: 'Learn retrieval-augmented generation by running it.' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Start Retrieval-Augmented Generation (RAG), Level 1' })).toHaveAttribute('href', '/world/rag-basics/play/1')
+  const explorer = page.getByRole('region', { name: 'Explore the concepts' })
+  await expect(explorer.getByRole('group', { name: /Spatial view of .* lesson and glossary embeddings/ })).toBeVisible()
+  await expect(page.locator('section[aria-labelledby="world-path-title"] a[aria-label^="Open World "]')).toHaveCount(12)
   await expect(page.getByRole('region', { name: 'Today' })).toHaveCount(0)
-  await expect(page.getByText('Nothing due')).toBeVisible()
+  await expect(page.getByRole('link', { name: /Review \d+ due/ })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Daily challenge' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: /In the wild:/ })).toHaveAttribute('href', '/case-study/x-feed')
   await expect(page.getByRole('link', { name: /weekly/i })).toHaveCount(0)
   await expect(page.getByRole('link', { name: /interview/i })).toHaveCount(0)
-  await expect(page.getByRole('link', { name: /incident/i })).toHaveCount(0)
+  await expect(page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Incidents' })).toBeVisible()
   await expect(page.getByText(/blueprint|lab notebook|gate: finish|vector field/i)).toHaveCount(0)
 
   await page.goto('/weekly')
@@ -65,8 +66,8 @@ test('continue opens the next uncleared level in curriculum order', async ({ pag
 
   await expect(page.getByRole('region', { name: 'Today' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: /Continue to .* Level 2/ }).first()).toHaveAttribute('href', '/world/rag-basics/play/2')
-  await expect(page.getByText('Nothing due')).toBeVisible()
-  await expect(page.locator('section[aria-labelledby="world-path-title"] a[aria-label^="Open world:"]')).toHaveCount(12)
+  await expect(page.getByRole('link', { name: /Review \d+ due/ })).toHaveCount(0)
+  await expect(page.locator('section[aria-labelledby="world-path-title"] a[aria-label^="Open World "]')).toHaveCount(12)
 
   const quests = generateQuests(TODAY)
   for (const q of quests) {
@@ -85,7 +86,7 @@ test('home fits a 360px viewport and keeps world links touch-sized', async ({ pa
   await page.setViewportSize({ width: 360, height: 800 })
   await page.goto('/')
 
-  await expect(page.getByRole('heading', { name: 'Learn RAG by running it.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Learn retrieval-augmented generation by running it.' })).toBeVisible()
   const pageWidths = await page.evaluate(() => ({ viewport: window.innerWidth, document: document.documentElement.scrollWidth }))
   expect(pageWidths.document).toBeLessThanOrEqual(pageWidths.viewport)
 
@@ -93,7 +94,7 @@ test('home fits a 360px viewport and keeps world links touch-sized', async ({ pa
   expect(globeBox?.width).toBeLessThanOrEqual(324)
   expect(globeBox?.width).toBeGreaterThan(300)
 
-  const worldLinks = page.locator('section[aria-labelledby="world-path-title"] a[aria-label^="Open world:"]')
+  const worldLinks = page.locator('section[aria-labelledby="world-path-title"] a[aria-label^="Open World "]')
   await expect(worldLinks).toHaveCount(12)
   for (const box of await worldLinks.evaluateAll((links) => links.map((link) => {
     const rect = link.getBoundingClientRect()
@@ -111,7 +112,7 @@ test('the world gate only locks later stops when enabled', async ({ page }) => {
   await page.goto('/?flags=worldGate')
 
   await expect(page.getByRole('link', { name: /Continue to .* Level 2/ }).first()).toHaveAttribute('href', '/world/rag-basics/play/2')
-  await expect(page.locator('section[aria-labelledby="world-path-title"] a[aria-label="Locked world: Vector Search"]')).toHaveAttribute('aria-disabled', 'true')
+  await expect(page.locator('section[aria-labelledby="world-path-title"] a[aria-disabled="true"]').filter({ hasText: 'Vector Search' })).toHaveAttribute('aria-disabled', 'true')
 })
 
 test('due-review chip opens the full review queue', async ({ page }) => {
@@ -137,10 +138,10 @@ test('streak-save pack completes without increasing XP', async ({ page }) => {
     ],
   })
   await page.goto('/review?save=1')
-  await expect(page.getByText(/streak save · ~2 min/i)).toBeVisible()
+  await expect(page.getByText(/Streak review · About 2 minutes/i)).toBeVisible()
 
   for (let i = 0; i < 3; i++) {
-    await expect(page.getByText(/streak save · ~2 min/i)).toBeVisible()
+    await expect(page.getByText(/Streak review · About 2 minutes/i)).toBeVisible()
     const choice = page.locator('section button.w-full').first()
     await expect(choice).toBeVisible()
     await choice.click()

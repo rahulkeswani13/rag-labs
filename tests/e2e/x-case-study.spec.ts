@@ -32,8 +32,18 @@ test('mini-feed uses binary vectors and choice controls', async ({ page }) => {
   await page.goto('/case-study/x-feed')
 
   await expect(page.getByRole('combobox', { name: 'Viewer persona' })).toBeVisible()
+  await expect(page.getByText(/These are fictional posts and viewers\./)).toBeVisible()
+  await expect(page.getByText(/simplified scorer; it does not reproduce X's live ranking\./)).toBeVisible()
   await expect(page.getByRole('list', { name: /Top \d+ synthetic posts/ }).getByRole('listitem').first()).toBeVisible()
   await expect(page.getByText(/real vector arithmetic over precomputed model embeddings/i)).toBeVisible()
+  await expect(page.getByText(/Fictional feed snapshot/)).toBeVisible()
+
+  const provenance = page.getByText('Inspect simplified ranking provenance').first()
+  const score = page.getByText(/Simplified-model score:/).first()
+  await expect(provenance).toBeVisible()
+  await expect(score).toBeHidden()
+  await provenance.click()
+  await expect(score).toBeVisible()
 
   const sourceMix = page.getByRole('group', { name: 'Followed-account source mix' })
   await expect(sourceMix.getByRole('radio', { name: '25% followed' })).toBeChecked()
@@ -47,6 +57,47 @@ test('mini-feed uses binary vectors and choice controls', async ({ page }) => {
   await diversity.check()
   await expect(page.getByRole('group', { name: 'MMR relevance weight' }).getByRole('radio', { name: '80% relevance' })).toBeEnabled()
   await expect(page.getByRole('heading', { name: 'Selected posts' })).toBeVisible()
+})
+
+test('mini-feed stacks controls, illustrative goals, and results in that order on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.goto('/case-study/x-feed')
+
+  const persona = page.getByRole('combobox', { name: 'Viewer persona' })
+  const goals = page.getByRole('heading', { name: 'Requirements for this viewer' })
+  const results = page.getByRole('heading', { name: 'Selected posts' })
+  await expect(persona).toBeVisible()
+  await expect(goals).toBeVisible()
+  await expect(results).toBeVisible()
+
+  const personaTop = (await persona.boundingBox())?.y ?? Number.POSITIVE_INFINITY
+  const goalsTop = (await goals.boundingBox())?.y ?? Number.NEGATIVE_INFINITY
+  const resultsTop = (await results.boundingBox())?.y ?? Number.NEGATIVE_INFINITY
+  expect(personaTop).toBeLessThan(goalsTop)
+  expect(goalsTop).toBeLessThan(resultsTop)
+  expect(await documentWidth(page)).toBeLessThanOrEqual(360)
+})
+
+test('case-study navigation jumps directly to scoring, the mini-feed, and comparison', async ({ page }) => {
+  await page.goto('/case-study/x-feed')
+
+  const sections = page.getByRole('navigation', { name: 'Case study sections' })
+  await expect(sections.getByRole('link', { name: 'Overview' })).toBeVisible()
+  await expect(sections.getByRole('link', { name: 'Scoring' })).toBeVisible()
+  await expect(sections.getByRole('link', { name: 'Mini-feed' })).toBeVisible()
+  await expect(sections.getByRole('link', { name: 'Comparison' })).toBeVisible()
+
+  await page.getByRole('link', { name: 'Jump to the interactive mini-feed exercise' }).click()
+  await expect(page).toHaveURL(/#mini-feed-exercise$/)
+  await expect(page.getByRole('heading', { name: 'Tune a synthetic mini-feed' })).toBeVisible()
+
+  await sections.getByRole('link', { name: 'Scoring' }).click()
+  await expect(page).toHaveURL(/#scoring$/)
+  await expect(page.getByRole('heading', { name: /A weight multiplies a predicted action probability/ })).toBeVisible()
+
+  await sections.getByRole('link', { name: 'Comparison' }).click()
+  await expect(page).toHaveURL(/#comparison$/)
+  await expect(page.getByRole('heading', { name: 'What changes when the goal changes?' })).toBeVisible()
 })
 
 test('shipping a viewer feed survives reload and appears on the map', async ({ page }) => {

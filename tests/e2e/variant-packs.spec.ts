@@ -29,7 +29,7 @@ test('review plays a hunt contradiction clone', async ({ page }) => {
   }, seedMiss('faithfulness.d4.q11', FIXED_TEST_DAY_KEY))
 
   await page.goto('/review')
-  await expect(page.getByText(/review · box 1/i)).toBeVisible()
+  await expect(page.getByText(/Review interval: box 1 of 5/i)).toBeVisible()
   await expect(page.getByText(itemPrompt('faithfulness.d4.q11'), { exact: true })).toBeVisible()
   await page.getByTestId('hunt-claim').filter({ hasText: correctAnswerText('faithfulness.d4.q11') }).click()
   await page.getByRole('button', { name: /^Ship$/ }).click()
@@ -112,5 +112,5 @@ test('bucket chips display daily order and still grade by their authored indices
   await expect(ship).toBeEnabled()
   await ship.click()
   await page.getByRole('button', { name: /Next|See results/ }).click()
-  await expect(page.getByText('1/1 recalled')).toBeVisible()
+  await expect(page.getByText('You recalled 1 of 1 questions.')).toBeVisible()
 })

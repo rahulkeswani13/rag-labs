@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect } from '@playwright/test'
 import { getLab } from '../../src/content/labs'
+import { getLesson } from '../../src/content/lessons'
 import { createCorpusStore, type CorpusBundle } from '../../src/game/data/corpusStore'
 import { evaluateLab, getCorpusConfigId } from '../../src/game/engine/labs'
 import { getLabExercise, evaluateLabExercise, enumerateExerciseResponses } from '../../src/game/engine/labs/exercises'
@@ -51,7 +52,9 @@ async function loadBundleForControls(page: Page, controls: LabControlValues): Pr
   const cached = pageBundles.get(configId)
   if (cached) return cached
   const store = createCorpusStore({ fetcher: async (url) => {
-    const response = await page.request.get(url)
+    // Retry a transient local-server connection reset once; HTTP failures
+    // and grading assertions still fail normally.
+    const response = await page.request.get(url, { maxRetries: 1 })
     return new Response(new Uint8Array(await response.body()), { status: response.status() })
   } })
   const bundle = await store.getState().load(configId)
@@ -272,21 +275,18 @@ export async function meetRealLab(page: Page, worldId: string, depth: number, ho
 
 /** Continue through teach panels and ship the real lab before the scenario. */
 export async function advanceLearnToScenario(page: Page, worldId: string, depth: number): Promise<void> {
-  for (let i = 0; i < 8; i++) {
-    if (await page.getByText(/scenario challenge/i).first().isVisible().catch(() => false)) return
-    const intro = page.getByText('Meet the company', { exact: true })
-    const realLab = page.getByText(/^Real-data lab ·/i)
-    if (await intro.isVisible().catch(() => false) || await realLab.isVisible().catch(() => false)) {
-      await meetRealLab(page, worldId, depth)
-      const continueButton = page.getByRole('button', { name: 'Continue →', exact: true })
-      await expect(continueButton).toBeVisible({ timeout: 5000 })
-      await continueButton.click()
-      continue
-    }
-
-    const next = page.getByRole('button', { name: /Continue →|To the lab →/ }).first()
-    if (!(await next.isVisible().catch(() => false))) break
-    await next.click()
+  const trail = page.getByRole('navigation', { name: 'Level activities' })
+  await expect(trail).toBeVisible()
+  const current = await trail.locator('button[aria-current="step"]').getAttribute('aria-label')
+  if (current?.startsWith('Scenario,')) return
+  const explanation = /^Explanation (\d+),/.exec(current ?? '')
+  const remainingPanels = explanation
+    ? getLesson(worldId, depth)!.panels.slice(Number(explanation[1]) - 1) : []
+  for (const panel of remainingPanels) {
+    await expect(page.getByRole('heading', { name: panel.title, exact: true })).toBeVisible()
+    await page.getByRole('button', { name: /^(Continue →|To the lab →)$/ }).click()
   }
-  await expect(page.getByText(/scenario challenge/i).first()).toBeVisible({ timeout: 5000 })
+  await meetRealLab(page, worldId, depth)
+  await page.getByRole('button', { name: 'Continue →', exact: true }).click()
+  await expect(page.getByText('Scenario challenge', { exact: true })).toBeVisible()
 }

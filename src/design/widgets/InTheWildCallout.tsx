@@ -18,18 +18,18 @@ export function InTheWildCallout({ worldId, depth }: { worldId: string; depth: n
             </svg>
           </span>
           <span className="grid min-w-0 gap-0.5 text-left">
-            <span className="font-code text-[10px] font-bold uppercase tracking-widest text-agentic">In the wild</span>
+            <span className="font-ui text-xs font-semibold text-agentic">In the wild</span>
             <span className="font-ui text-sm font-semibold leading-snug text-hi">{callout.title}</span>
           </span>
-          <span className="ml-auto shrink-0 font-code text-[10px] text-mid">Optional</span>
+          <span className="ml-auto shrink-0 font-code text-xs text-mid">Optional</span>
         </summary>
         <div className="border-t border-line px-3 pb-3 pt-3 sm:ml-9 sm:pl-4">
           <p className="font-ui text-sm font-semibold leading-relaxed text-hi">
             X&apos;s For You feed is a recommender, not RAG. It has no generation step and ranks predicted engagement; RAG checks whether an answer is supported.
           </p>
-          <p className="font-ui text-sm leading-relaxed text-mid">{callout.body}</p>
-          <p className="mt-2 font-ui text-sm leading-relaxed text-mid">{callout.ragMapping}</p>
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 font-code text-xs">
+          <p className="font-ui text-body leading-relaxed text-mid">{callout.body}</p>
+          <p className="mt-2 font-ui text-body leading-relaxed text-mid">{callout.ragMapping}</p>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 font-ui text-sm">
             <a
               href={callout.sourceUrl}
               target="_blank"
@@ -45,7 +45,7 @@ export function InTheWildCallout({ worldId, depth }: { worldId: string; depth: n
               Open the feed case study
             </Link>
           </div>
-          <p className="font-code text-[10px] leading-relaxed text-mid">
+          <p className="font-code text-xs leading-relaxed text-mid">
             <a href={xSourceUrl('README.md')} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-hi focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-retrieval">
               {X_SOURCE.attribution}
             </a>

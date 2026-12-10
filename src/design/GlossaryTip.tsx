@@ -99,9 +99,7 @@ export function LinkifiedText({ text }: { text: string }) {
     const raw = m[0]
     const tag = m[1].toLowerCase()
     parts.push(
-      <GlossaryTip key={`g-${m.index}-${tag}`} tag={tag}>
-        {raw}
-      </GlossaryTip>,
+      <span key={`g-${m.index}-${tag}`} className="font-semibold text-hi">{raw}</span>,
     )
     last = m.index + raw.length
     idx++

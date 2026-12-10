@@ -1,26 +1,15 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { worlds } from '../content'
+import { worldCatalog as worlds } from '../content/world-catalog'
 import globeData from '../content/generated/globe.json'
-import { dueCount, hasClearedAnyDepth, GATE_WORLD_IDS } from '../game/engine/today'
+import { worldActivityPreview } from '../content/activity-previews'
+import { dueCount, GATE_WORLD_IDS, hasClearedAnyDepth } from '../game/engine/today'
 import { dayKey } from '../game/progression/streaks'
 import { useProgress } from '../game/state/progress'
 import { isOn } from '../config/features'
+import { MountainJourney } from '../design/visuals/MountainJourney'
 import { VectorGlobe, type GlobePoint, type GlobeWorldCentroid } from '../design/visuals/VectorGlobe'
-
-const GLOBE_COLORS = [
-  'var(--rq-retrieval)',
-  'var(--rq-generation)',
-  'var(--rq-evalmint)',
-  'var(--rq-retrieval)',
-  'var(--rq-retrieval)',
-  'var(--rq-retrieval)',
-  'var(--rq-agentic)',
-  'var(--rq-evalmint)',
-  'var(--rq-evalmint)',
-  'var(--rq-generation)',
-  'var(--rq-agentic)',
-  'var(--rq-medal)',
-]
+import { WorldEmblem } from '../design/visuals/WorldEmblem'
 
 interface NextLevel {
   worldId: string
@@ -54,49 +43,13 @@ function findNextLevel(
   return null
 }
 
-function CheckMark({ className = '' }: { className?: string }) {
-  return (
-    <svg aria-hidden="true" className={className} viewBox="0 0 16 16" fill="none">
-      <path d="m3 8.25 3.1 3.1L13 4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
-function ProgressRing({ cleared, hue }: { cleared: number; hue: string }) {
-  const radius = 17
-  const circumference = 2 * Math.PI * radius
-  const offset = circumference * (1 - cleared / 5)
-
-  return (
-    <span
-      aria-hidden="true"
-      className="relative grid h-11 w-11 shrink-0 place-items-center"
-      style={{ color: hue }}
-    >
-      <svg className="absolute inset-0 h-full w-full -rotate-90" viewBox="0 0 40 40" fill="none">
-        <circle cx="20" cy="20" r={radius} stroke="var(--rq-line)" strokeWidth="2" />
-        <circle
-          cx="20"
-          cy="20"
-          r={radius}
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-          strokeLinecap="round"
-        />
-      </svg>
-      <span className="font-code text-[10px] font-semibold tabular-nums">{cleared}/5</span>
-    </span>
-  )
-}
-
 export default function Map() {
   const nodes = useProgress((state) => state.nodes) ?? {}
   const misses = useProgress((state) => state.misses) ?? []
   const xFeedShipped = useProgress((state) => state.xFeedShipped)
-  const worldGateOn = isOn('worldGate')
+  const [selectedWorldId, setSelectedWorldId] = useState<string | null>(null)
   const nodeRecord = nodes as Record<string, { depthsCleared: number[] }>
+  const worldGateOn = isOn('worldGate')
   const worldGateOpen = GATE_WORLD_IDS.every(
     (worldId) => countCleared(nodeRecord[worldId + '-core']?.depthsCleared) > 0,
   )
@@ -105,63 +58,176 @@ export default function Map() {
   const nextWorld = next ? worlds.find((entry) => entry.world.id === next.worldId) : undefined
   const due = dueCount(misses, dayKey(new Date()))
   const dailyOn = isOn('daily')
-
-  const globeLabels = worlds.map((entry) => entry.world.title)
-  const globeIds = worlds.map((entry) => entry.world.id)
-  const globeWeights = worlds.map((entry) => countCleared(nodeRecord[entry.world.id + '-core']?.depthsCleared) / 5)
-  const nextPath = next && '/world/' + next.worldId + '/play/' + next.depth
   const caseStudyOn = isOn('xCaseStudy')
   const currentWorldId = next?.worldId
+  const lockReason = 'Clear at least one level in each of the first three worlds to open this world.'
+  const lockedWorldIds = worldGateOn && !worldGateOpen
+    ? worlds.filter((entry) => entry.world.order > 3).map((entry) => entry.world.id)
+    : []
+  const selectedId = selectedWorldId ?? currentWorldId ?? worlds[0]?.world.id
+  const selectedWorld = worlds.find((entry) => entry.world.id === selectedId)
+  const selectedWorldLocked = selectedWorld ? lockedWorldIds.includes(selectedWorld.world.id) : false
+  const nextPath = next && `/world/${next.worldId}/play/${next.depth}`
+  const completedLevels = worlds.reduce(
+    (total, entry) => total + countCleared(nodeRecord[entry.world.id + '-core']?.depthsCleared),
+    0,
+  )
+  const camps = worlds.map((entry) => ({
+    id: entry.world.id,
+    order: entry.world.order,
+    title: entry.world.title,
+    hue: `var(--rq-${entry.world.hue})`,
+    preview: worldActivityPreview(entry.world.id),
+    cleared: countCleared(nodeRecord[entry.world.id + '-core']?.depthsCleared),
+    current: currentWorldId === entry.world.id,
+    locked: lockedWorldIds.includes(entry.world.id),
+    lockReason,
+    href: `/world/${entry.world.id}`,
+  }))
+  const globeLabels = worlds.map((entry) => entry.world.title)
+  const globeIds = worlds.map((entry) => entry.world.id)
+  const globeColors = worlds.map((entry) => `var(--rq-${entry.world.hue})`)
+  const globeWeights = worlds.map((entry) => countCleared(nodeRecord[entry.world.id + '-core']?.depthsCleared) / 5)
 
   return (
     <main className="min-h-dvh">
-      <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-8 sm:pt-10">
-        <header className="text-center">
-          <h1 className="whitespace-nowrap font-display text-[clamp(1.65rem,7.5vw,3.5rem)] font-extrabold leading-none tracking-tight text-hi">
-            Learn RAG by running it.
+      <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:pt-8">
+        <header className="mx-auto max-w-5xl text-center">
+          <h1 className="font-display text-[clamp(1.65rem,4vw,2.5rem)] font-extrabold leading-[1.08] tracking-tight text-hi">
+            Learn retrieval-augmented generation by running it.
           </h1>
-          <p className="mx-auto mt-3 max-w-2xl font-ui text-sm leading-relaxed text-mid sm:text-base">
-            Work through 12 worlds, from finding source material to evaluating grounded answers.
-          </p>
         </header>
 
-        <figure className="mt-4 flex flex-col items-center">
-          <div className="w-[min(90vw,640px)] [&>svg]:h-auto [&>svg]:w-full">
-            <VectorGlobe
-              points={globeData.points as GlobePoint[]}
-              worldCentroids={globeData.worldCentroids as GlobeWorldCentroid[]}
-              labels={globeLabels}
-              colors={GLOBE_COLORS}
-              weights={globeWeights}
-              ids={globeIds}
-              size={640}
-            />
-          </div>
-          <figcaption className="mt-1 max-w-prose text-center font-ui text-xs leading-relaxed text-mid sm:text-sm">
-            Every dot is a lesson or glossary term placed by all-MiniLM-L6-v2. Drag the globe to explore.
-          </figcaption>
-        </figure>
+        <section aria-labelledby="concept-explorer-title" className="mx-auto mt-3 w-full max-w-4xl">
+          <div className="grid items-center gap-3 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:gap-8">
+            <figure className="flex flex-col items-center">
+              <div className="w-[min(86vw,400px)] [&>svg]:h-auto [&>svg]:w-full">
+                <VectorGlobe
+                  points={globeData.points as GlobePoint[]}
+                  worldCentroids={globeData.worldCentroids as GlobeWorldCentroid[]}
+                  labels={globeLabels}
+                  colors={globeColors}
+                  weights={globeWeights}
+                  ids={globeIds}
+                  unavailableWorldIds={lockedWorldIds}
+                  unavailableReason={lockReason}
+                  selectedWorldId={selectedId}
+                  onWorldFocus={setSelectedWorldId}
+                  size={400}
+                />
+              </div>
+            </figure>
 
-        <section aria-label="Continue learning" className="mx-auto mt-5 w-full max-w-xl">
+            <div className="min-w-0">
+              <h2 id="concept-explorer-title" className="font-display text-xl font-bold tracking-tight text-hi sm:text-2xl">
+                Explore the concepts
+              </h2>
+              <p className="mt-1 max-w-sm text-sm leading-relaxed text-mid sm:text-body">
+                Drag the globe to see which RAG topics are close together, or select a world to explore.
+              </p>
+
+              <details className="mt-2 border-y border-line">
+                <summary className="press min-h-11 cursor-pointer py-3 text-sm font-semibold text-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-retrieval">
+                  World index
+                </summary>
+                <div className="pb-3 pt-1">
+                  <p className="mb-3 text-xs leading-relaxed text-mid">
+                    The globe maps lessons and glossary terms by similarity. Fainter points sit toward the back.
+                  </p>
+                  {selectedWorld && (
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+                      <div className="flex min-w-0 items-start gap-3">
+                        <span className="mt-1 shrink-0" style={{ color: `var(--rq-${selectedWorld.world.hue})` }}>
+                          <WorldEmblem worldId={selectedWorld.world.id} />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="font-code text-xs text-mid">Selected world</p>
+                          <h3 aria-live="polite" className="mt-0.5 font-display text-lg font-bold leading-tight text-hi">
+                            {selectedWorld.world.title}
+                          </h3>
+                          <p className="mt-1 font-ui text-sm leading-snug text-mid">
+                            {worldActivityPreview(selectedWorld.world.id)}
+                          </p>
+                          {selectedWorldLocked && <p className="mt-1 font-ui text-sm leading-snug text-mid">{lockReason}</p>}
+                        </div>
+                      </div>
+                      <Link
+                        to={`/world/${selectedWorld.world.id}`}
+                        aria-disabled={selectedWorldLocked || undefined}
+                        onClick={(event) => {
+                          if (selectedWorldLocked) event.preventDefault()
+                        }}
+                        className={`press inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-line px-3 font-ui text-sm font-semibold text-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-retrieval ${selectedWorldLocked ? 'cursor-not-allowed opacity-70' : 'hover:border-retrieval'}`}
+                      >
+                        {selectedWorldLocked ? 'Locked' : 'Open world'}
+                        <svg aria-hidden="true" className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none">
+                          <path d="M2.5 8h10m-4-4 4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </Link>
+                    </div>
+                  )}
+
+                  <nav aria-label="World index">
+                    <ol className="grid grid-cols-2 gap-x-2 gap-y-1">
+                      {worlds.map((entry) => {
+                        const hue = `var(--rq-${entry.world.hue})`
+                        const selected = selectedId === entry.world.id
+                        const cleared = countCleared(nodeRecord[entry.world.id + '-core']?.depthsCleared)
+                        return (
+                          <li key={entry.world.id}>
+                            <button
+                              type="button"
+                              aria-pressed={selected}
+                              aria-label={`Select ${entry.world.title}; ${cleared} of 5 levels cleared`}
+                              onClick={() => setSelectedWorldId(entry.world.id)}
+                              onFocus={() => setSelectedWorldId(entry.world.id)}
+                              onPointerEnter={() => setSelectedWorldId(entry.world.id)}
+                              className={`press flex min-h-11 w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-left font-ui text-sm leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-retrieval ${selected ? 'bg-raised text-hi' : 'border-transparent text-mid hover:border-line hover:bg-raised/55 hover:text-hi'}`}
+                              style={selected ? { borderColor: hue } : undefined}
+                            >
+                              <span className="shrink-0" style={{ color: hue }}>
+                                <WorldEmblem worldId={entry.world.id} className="h-4 w-4" />
+                              </span>
+                              <span className="min-w-0 flex-1 line-clamp-2">{entry.world.title}</span>
+                              <span className="shrink-0 font-code text-xs tabular-nums text-mid">{cleared}/5</span>
+                            </button>
+                          </li>
+                        )
+                      })}
+                    </ol>
+                  </nav>
+                </div>
+              </details>
+            </div>
+          </div>
+        </section>
+
+        <section aria-label="Continue learning" className="mx-auto mt-5 w-full max-w-2xl">
           {next && nextWorld && nextPath ? (
             <Link
               to={nextPath}
-              aria-label={
-                firstRun
-                  ? 'Start: What is RAG?'
-                  : 'Continue to ' + nextWorld.world.title + ', Level ' + next.depth
-              }
-              className="press flex min-h-[5.5rem] items-center justify-between gap-4 rounded-sm border border-retrieval bg-raised px-4 py-3 text-left transition-colors hover:bg-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-retrieval focus-visible:ring-offset-2 focus-visible:ring-offset-base sm:px-5"
+              aria-label={firstRun
+                ? `Start ${nextWorld.world.title}, Level ${next.depth}`
+                : `Continue to ${nextWorld.world.title}, Level ${next.depth}`}
+              className="press flex min-h-24 items-center justify-between gap-4 rounded-xl border border-retrieval/60 bg-raised/90 px-4 py-3 text-left shadow-lg shadow-retrieval/5 hover:border-retrieval focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-retrieval sm:px-5"
             >
-              <span className="min-w-0">
-                <span className="block font-code text-[11px] text-mid">
-                  {firstRun ? 'Start here' : 'Level ' + next.depth}
+              <span className="flex min-w-0 items-center gap-3">
+                <span className="hidden h-12 w-12 shrink-0 place-items-center rounded-full border border-retrieval/40 bg-base text-retrieval sm:grid">
+                  <WorldEmblem worldId={nextWorld.world.id} />
                 </span>
-                <span className="mt-1 block font-display text-lg font-bold leading-tight text-hi sm:text-xl">
-                  {firstRun ? 'What is RAG?' : nextWorld.world.title}
+                <span className="min-w-0">
+                  <span className="block font-code text-xs text-mid">
+                    {firstRun ? 'Start here · Level 1' : `Continue · Level ${next.depth}`}
+                  </span>
+                  <span className="mt-0.5 block line-clamp-2 font-display text-lg font-bold leading-tight text-hi sm:text-xl">
+                    {nextWorld.world.title}
+                  </span>
+                  <span className="mt-1 hidden font-ui text-sm leading-snug text-mid sm:block">
+                    {worldActivityPreview(nextWorld.world.id)}
+                  </span>
                 </span>
               </span>
-              <span className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-sm bg-retrieval px-3 font-code text-xs font-bold text-on-accent sm:px-4">
+              <span className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg bg-retrieval px-4 font-ui text-sm font-semibold text-on-accent">
                 {firstRun ? 'Start' : 'Continue'}
                 <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 16 16" fill="none">
                   <path d="M2.5 8h10m-4-4 4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -169,139 +235,50 @@ export default function Map() {
               </span>
             </Link>
           ) : (
-            <p className="rounded-sm border border-line bg-raised px-4 py-4 text-center font-ui text-sm text-hi">
-              All {worlds.length * 5} levels cleared.
-            </p>
+            <Link
+              to="/world/rag-basics"
+              className="press flex min-h-24 items-center justify-between gap-4 rounded-xl border border-evalmint/50 bg-raised/90 px-4 py-3 text-left hover:border-evalmint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-evalmint sm:px-5"
+            >
+              <span>
+                <span className="block font-code text-xs text-evalmint">All {completedLevels} levels cleared</span>
+                <span className="mt-1 block font-display text-lg font-bold text-hi">Choose a world to revisit</span>
+              </span>
+              <span className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg bg-evalmint px-4 font-ui text-sm font-semibold text-on-accent">
+                Explore
+                <svg aria-hidden="true" className="h-4 w-4" viewBox="0 0 16 16" fill="none">
+                  <path d="M2.5 8h10m-4-4 4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
+            </Link>
           )}
 
-          <div className={'mt-2 grid gap-2 ' + (dailyOn ? 'grid-cols-2' : 'grid-cols-1')}>
-            {due > 0 ? (
-              <Link
-                to="/review"
-                aria-label={'Review ' + due + ' due'}
-                className="press inline-flex min-h-11 items-center justify-center rounded-sm border border-line bg-base px-3 text-center font-code text-xs text-hi hover:border-generation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-generation"
-              >
-                Review {due} due
-              </Link>
-            ) : (
-              <p className="flex min-h-11 items-center justify-center rounded-sm border border-line bg-base px-3 text-center font-code text-xs text-mid">
-                Nothing due
-              </p>
-            )}
-            {dailyOn && (
-              <Link
-                to="/daily"
-                className="press inline-flex min-h-11 items-center justify-center rounded-sm border border-line bg-base px-3 text-center font-code text-xs text-hi hover:border-generation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-generation"
-              >
-                Daily challenge
-              </Link>
-            )}
-          </div>
+          {(due > 0 || dailyOn) && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {due > 0 && (
+                <Link
+                  to="/review"
+                  aria-label={`Review ${due} due items`}
+                  className="press inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-base/80 px-4 font-ui text-sm text-hi hover:border-generation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-generation"
+                >
+                  Review {due} due
+                </Link>
+              )}
+              {dailyOn && (
+                <Link
+                  to="/daily"
+                  className="press inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-base/80 px-4 font-ui text-sm text-hi hover:border-generation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-generation"
+                >
+                  Daily challenge
+                </Link>
+              )}
+            </div>
+          )}
         </section>
 
-        <section aria-labelledby="world-path-title" className="mx-auto mt-12 w-full max-w-3xl">
-          <h2 id="world-path-title" className="mb-5 text-center font-display text-2xl font-bold tracking-tight text-hi sm:text-3xl">
-            The learning path
-          </h2>
-          <ol className="relative">
-            <svg
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
-              viewBox="0 0 100 1272"
-              preserveAspectRatio="none"
-            >
-              <path
-                d={worlds.slice(0, -1).reduce((path, _entry, index) => {
-                  const startX = index % 2 === 0 ? 6 : 94
-                  const endX = index % 2 === 0 ? 94 : 6
-                  const startY = 53 + index * 106
-                  const endY = startY + 106
-                  const middleY = startY + 53
-                  return path + ' C ' + startX + ' ' + middleY + ', ' + endX + ' ' + middleY + ', ' + endX + ' ' + endY
-                }, 'M 6 53')}
-                fill="none"
-                stroke="var(--rq-line)"
-                strokeWidth="0.8"
-                vectorEffect="non-scaling-stroke"
-              />
-            </svg>
-
-            {worlds.map((entry, index) => {
-              const worldId = entry.world.id
-              const title = entry.world.title
-              const cleared = countCleared(nodeRecord[worldId + '-core']?.depthsCleared)
-              const isCurrent = currentWorldId === worldId
-              const locked = worldGateOn && !worldGateOpen && entry.world.order > 3
-              const hue = 'var(--rq-' + entry.world.hue + ')'
-              const worldPath = '/world/' + worldId
-
-              return (
-                <li key={worldId} className="relative flex h-[106px] items-center">
-                  <div className={'w-3/4 sm:w-1/2 ' + (index % 2 === 1 ? 'ml-auto' : '')}>
-                    <Link
-                      to={worldPath}
-                      aria-label={locked ? 'Locked world: ' + title : 'Open world: ' + title}
-                      aria-disabled={locked || undefined}
-                      aria-current={isCurrent ? 'step' : undefined}
-                      onClick={locked ? (event) => event.preventDefault() : undefined}
-                      className={
-                        'press flex min-h-11 min-w-0 items-center gap-2 rounded-sm px-1 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-retrieval ' +
-                        (index % 2 === 1 ? 'flex-row-reverse' : '') +
-                        (isCurrent ? ' text-hi' : ' text-mid hover:text-hi') +
-                        (locked ? ' cursor-not-allowed opacity-45' : '')
-                      }
-                    >
-                      <ProgressRing cleared={cleared} hue={hue} />
-                      <span className={'min-w-0 flex-1 ' + (index % 2 === 1 ? 'text-right' : '')}>
-                        <span className={'flex items-start gap-1.5 ' + (index % 2 === 1 ? 'justify-end' : '')}>
-                          <span className="shrink-0 font-code text-[10px] tabular-nums text-mid">
-                            {String(entry.world.order).padStart(2, '0')}
-                          </span>
-                          <span className="font-ui text-sm font-semibold leading-tight text-hi">
-                            {title}
-                          </span>
-                        </span>
-                        <span className="mt-1 line-clamp-2 font-ui text-xs leading-tight text-mid">
-                          {entry.world.blurb}
-                        </span>
-                      </span>
-                    </Link>
-                    {isCurrent && next && (
-                      <Link
-                        to={'/world/' + next.worldId + '/play/' + next.depth}
-                        aria-label={'Continue to ' + title + ', Level ' + next.depth}
-                        className={
-                          'press ml-[3.25rem] mt-1 inline-flex min-h-11 items-center gap-1 rounded-sm border border-retrieval bg-base px-3 font-code text-[11px] font-semibold text-hi hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-retrieval ' +
-                          (index % 2 === 1 ? 'ml-0 mr-[3.25rem]' : '')
-                        }
-                      >
-                        Continue
-                        <svg aria-hidden="true" className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none">
-                          <path d="M2.5 8h10m-4-4 4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                      </Link>
-                    )}
-                    {cleared === 5 && (
-                      <span className="sr-only">{title} cleared</span>
-                    )}
-                  </div>
-                  {cleared === 5 && (
-                    <span
-                      aria-hidden="true"
-                      className={'pointer-events-none absolute top-1/2 -translate-y-1/2 ' + (index % 2 === 1 ? 'right-0' : 'left-0')}
-                      style={{ color: hue }}
-                    >
-                      <CheckMark className="h-4 w-4" />
-                    </span>
-                  )}
-                </li>
-              )
-            })}
-          </ol>
-        </section>
+        <MountainJourney camps={camps} />
 
         {caseStudyOn && (
-          <p className="mx-auto mt-8 max-w-3xl text-center">
+          <p className="mx-auto mt-10 max-w-3xl text-center">
             <Link
               to="/case-study/x-feed"
               className="press inline-flex min-h-11 items-center gap-2 px-3 font-ui text-sm font-semibold text-retrieval underline decoration-line underline-offset-4 hover:decoration-retrieval focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-retrieval"

@@ -44,7 +44,9 @@ test('a wrong map shows a valid example without replacing the submitted position
   await page.goto('/review')
   const example = page.getByRole('list', { name: 'Example map positions', exact: true })
   await expect(example).toHaveCount(0)
-  for (const chip of await page.getByTestId('scatter-chip').all()) {
+  const chips = page.getByTestId('scatter-chip')
+  await expect(chips).toHaveCount(3)
+  for (const chip of await chips.all()) {
     await chip.click()
     await page.getByRole('button', { name: /^cell x0 y0/ }).click()
   }
