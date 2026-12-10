@@ -36,18 +36,10 @@ describe('World 4/5 map and lesson chrome stay quiet', () => {
     expect(src).not.toMatch(/\bRRF\b|\bBM25\b|\bHNSW\b|\bIVF\b|\bANN\b/)
   })
 
-  it('LearnRunner hides the glossary dump and pipeline mini on Worlds 4–5', () => {
+  it('LearnRunner removes the glossary dump and pipeline mini across all worlds', () => {
     const src = readFileSync(new URL('../src/screens/LearnRunner.tsx', import.meta.url), 'utf8')
-    const fn = src.slice(src.indexOf('function hideTeachChrome'), src.indexOf('function VisualFor'))
-    expect(fn).toMatch(/vector-search/)
-    expect(fn).toMatch(/hybrid-rrf/)
-    expect(fn).toMatch(/reranking/)
-    expect(fn).toMatch(/query-rewrite/)
-    expect(fn).toMatch(/eval-metrics/)
-    expect(fn).toMatch(/faithfulness/)
-    expect(fn).toMatch(/context-eng/)
-    expect(fn).toMatch(/agentic-rag/)
-    expect(fn).toMatch(/production/)
+    expect(src).not.toMatch(/<PipelineMini\b|glossaryTerms\.map|New: /)
+    expect(src).toMatch(/<Definitions texts=\{\[explainPanel.title, explainPanel.body\]\}/)
   })
 
   it('none/missing visuals cannot fall through to the pipeline widget on Worlds 4–5', () => {

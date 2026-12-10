@@ -195,7 +195,7 @@ function ChoiceControl({
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="border-t border-line py-2.5">
-      <dt className="font-code text-[10px] uppercase tracking-widest text-mid">{label}</dt>
+      <dt className="font-ui text-sm text-mid">{label}</dt>
       <dd className="mt-1 font-display text-xl font-bold tabular-nums text-hi">{value}</dd>
     </div>
   )
@@ -280,14 +280,14 @@ export function XFeedMiniLab() {
   const kOptions = FEED_CONTROL_OPTIONS.k
 
   return (
-    <section aria-labelledby="feed-lab-title" className="border-t border-line pt-8 sm:pt-10">
+    <section id="mini-feed-exercise" aria-labelledby="feed-lab-title" className="scroll-mt-20 border-t border-line pt-8 sm:pt-10">
       <h2 id="feed-lab-title" className="max-w-3xl font-display text-2xl font-bold leading-tight tracking-tight sm:text-3xl">
         Tune a synthetic mini-feed
       </h2>
-      <p className="mt-3 max-w-3xl font-ui text-sm leading-relaxed text-mid sm:text-base">
+      <p className="mt-3 max-w-3xl font-ui text-body leading-relaxed text-mid">
         These are fictional posts and viewers. The lab runs real vector arithmetic over precomputed model embeddings, then applies a simplified scorer; it does not reproduce X&apos;s live ranking.
       </p>
-      <p className="mt-2 max-w-3xl font-ui text-xs leading-relaxed text-mid">
+      <p className="mt-2 max-w-3xl font-ui text-body leading-relaxed text-mid">
         Topic match, recency, and author affinity stand in for predicted actions in this exercise. They are synthetic signals, separate from the published-weight calculation above.
       </p>
 
@@ -297,8 +297,8 @@ export function XFeedMiniLab() {
 
       {!loading && loadError && (
         <div role="alert" className="mt-5 border-y border-danger/50 py-4">
-          <p className="font-ui text-sm font-semibold text-hi">The feed data could not be loaded.</p>
-          <p className="mt-1 font-ui text-xs leading-relaxed text-mid">Check the connection to the local app and try again.</p>
+          <p className="font-ui text-body font-semibold text-hi">The feed data could not be loaded.</p>
+          <p className="mt-1 font-ui text-body leading-relaxed text-mid">Check the connection to the local app and try again.</p>
           <button
             type="button"
             onClick={() => {
@@ -318,7 +318,7 @@ export function XFeedMiniLab() {
           <div className="grid gap-6 lg:grid-cols-[minmax(15rem,0.72fr)_minmax(0,1.4fr)] lg:items-start">
             <div className="min-w-0">
               <label className="grid gap-1.5">
-                <span className="font-code text-xs font-bold uppercase tracking-widest text-mid">Viewer persona</span>
+                <span className="font-ui text-sm font-semibold text-mid">Viewer persona</span>
                 <select
                   aria-label="Viewer persona"
                   value={viewer.id}
@@ -331,14 +331,14 @@ export function XFeedMiniLab() {
                   {bundle.viewers.map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
                 </select>
               </label>
-              <p className="mt-2 font-ui text-sm leading-relaxed text-mid">{viewer.profileText}</p>
+              <p className="mt-2 font-ui text-body leading-relaxed text-mid">{viewer.profileText}</p>
               <p className={`mt-2 font-code text-xs ${xFeedShipped.includes(viewer.id) ? 'text-evalmint' : 'text-mid'}`}>
                 {xFeedShipped.includes(viewer.id) ? `${viewer.label} completed` : `${viewer.label} not completed yet`}
               </p>
 
               <div className="mt-5 border-t border-line pt-3">
-                <h3 className="font-code text-xs font-bold uppercase tracking-widest text-hi">Sources and filters</h3>
-                <p className="mt-1 font-ui text-xs leading-relaxed text-mid">Split an 80-slot candidate budget between followed posts and vector-nearest posts. Duplicates merge before age, seen, and access filters run.</p>
+                <h3 className="font-ui text-sm font-semibold text-hi">Sources and filters</h3>
+                <p className="mt-1 font-ui text-body leading-relaxed text-mid">Split an 80-slot candidate budget between followed posts and vector-nearest posts. Duplicates merge before age, seen, and access filters run.</p>
                 <ChoiceControl
                   label="Followed-account source mix"
                   name="x-feed-source-mix"
@@ -358,8 +358,8 @@ export function XFeedMiniLab() {
               </div>
 
               <div className="mt-4 border-t border-line pt-3">
-                <h3 className="font-code text-xs font-bold uppercase tracking-widest text-hi">Simplified scoring weights</h3>
-                <p className="mt-1 font-ui text-xs leading-relaxed text-mid">Each signal is normalized before the weighted average.</p>
+                <h3 className="font-ui text-sm font-semibold text-hi">Simplified scoring weights</h3>
+                <p className="mt-1 font-ui text-body leading-relaxed text-mid">Each signal is normalized before the weighted average.</p>
                 <ChoiceControl
                   label="Topic match"
                   name="x-feed-topic-weight"
@@ -387,7 +387,7 @@ export function XFeedMiniLab() {
               </div>
 
               <div className="mt-4 border-t border-line pt-3">
-                <h3 className="font-code text-xs font-bold uppercase tracking-widest text-hi">Selection</h3>
+                <h3 className="font-ui text-sm font-semibold text-hi">Selection</h3>
                 <label className="flex min-h-11 items-center justify-between gap-3 border-t border-line py-2 font-ui text-sm text-mid">
                   <span>Use diversity reranking (MMR)</span>
                   <input
@@ -398,7 +398,7 @@ export function XFeedMiniLab() {
                     className="h-6 w-6 shrink-0 accent-[var(--rq-evalmint)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-retrieval"
                   />
                 </label>
-                <p className="font-ui text-xs leading-relaxed text-mid">MMR is a simpler diversity method than the DPP described in the source architecture.</p>
+                <p className="font-ui text-body leading-relaxed text-mid">MMR is a simpler diversity method than the DPP described in the source architecture.</p>
                 <ChoiceControl
                   label="MMR relevance weight"
                   name="x-feed-mmr-lambda"
@@ -422,30 +422,18 @@ export function XFeedMiniLab() {
             <div className="min-w-0">
               {computed.error && (
                 <div role="alert" className="border-y border-danger/50 py-4">
-                  <p className="font-ui text-sm font-semibold text-hi">This configuration could not run.</p>
-                  <p className="mt-1 font-ui text-xs leading-relaxed text-mid">Adjust the controls and try again. {computed.error}</p>
+                  <p className="font-ui text-body font-semibold text-hi">This configuration could not run.</p>
+                  <p className="mt-1 font-ui text-body leading-relaxed text-mid">Adjust the controls and try again. {computed.error}</p>
                 </div>
               )}
               {computed.result && (
                 <>
-                  <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
-                    <h3 className="font-display text-xl font-bold">Selected posts</h3>
-                    <span className="font-code text-[10px] uppercase tracking-widest text-mid">Synthetic snapshot · {new Date(bundle.asOf).toLocaleDateString()}</span>
-                  </div>
-                  <dl className="mt-1 grid grid-cols-3 gap-x-4">
-                    <Metric label="Topics" value={String(computed.result.metrics.topicCount)} />
-                    <Metric label="From followed accounts" value={percent(computed.result.metrics.followedShare)} />
-                    <Metric label="Subscriber-only" value={String(computed.result.metrics.subscriberOnlyCount)} />
-                  </dl>
-                  <dl className="mt-1 grid grid-cols-3 gap-x-4">
-                    <Metric label="Too old" value={String(computed.result.filterCounts['age-window'])} />
-                    <Metric label="Already seen" value={String(computed.result.filterCounts.seen)} />
-                    <Metric label="Access filtered" value={String(computed.result.filterCounts['subscriber-access'])} />
-                  </dl>
-
-                  <div className="mt-4">
-                    <h4 className="font-code text-xs font-bold uppercase tracking-widest text-hi">Goals for this viewer</h4>
-                    <ul aria-label="Viewer goals" className="mt-2 divide-y divide-line border-y border-line">
+                  <section aria-labelledby="viewer-requirements-title">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-2">
+                      <h3 id="viewer-requirements-title" className="font-display text-lg font-bold">Requirements for this viewer</h3>
+                      <span className="font-ui text-sm text-mid">Illustrative goals</span>
+                    </div>
+                    <ul aria-label="Viewer requirements" className="divide-y divide-line border-b border-line">
                       {goalResults.map((goal) => (
                         <li key={goal.id} className="flex min-h-11 items-center justify-between gap-3 py-2">
                           <span className="font-ui text-sm leading-snug text-hi">{goal.label}</span>
@@ -455,8 +443,8 @@ export function XFeedMiniLab() {
                         </li>
                       ))}
                     </ul>
-                    {viewer.subscriber || (
-                      <p className={`mt-2 font-code text-[10px] ${accessSafe ? 'text-evalmint' : 'text-danger'}`}>
+                    {!viewer.subscriber && (
+                      <p className={`mt-2 font-ui text-body leading-relaxed ${accessSafe ? 'text-evalmint' : 'text-danger'}`}>
                         {accessSafe ? 'Access rule holds: no subscriber-only posts appear for this viewer.' : 'Access rule failed: a subscriber-only post appeared for this viewer.'}
                       </p>
                     )}
@@ -467,39 +455,60 @@ export function XFeedMiniLab() {
                         recordXFeedShip(viewer.id)
                         setShipped(true)
                       }}
-                      className="press mt-3 inline-flex min-h-11 items-center rounded-sm border border-evalmint px-3 font-code text-xs font-bold text-evalmint transition-colors hover:bg-evalmint/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-evalmint disabled:cursor-not-allowed disabled:opacity-50"
+                      className="press mt-3 inline-flex min-h-11 items-center rounded-sm border border-evalmint px-3 font-ui text-sm font-semibold text-evalmint transition-colors hover:bg-evalmint/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-evalmint disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       Ship this configuration
                     </button>
-                    <p aria-live="polite" className="mt-1 min-h-5 font-ui text-xs text-evalmint">
+                    <p aria-live="polite" className="mt-1 min-h-5 font-ui text-body text-evalmint">
                       {shipped ? `Saved. ${viewer.label} is marked complete on this device.` : ''}
                     </p>
-                  </div>
+                  </section>
 
-                  <ol aria-label={`Top ${computed.result.topPosts.length} synthetic posts`} className="mt-5 divide-y divide-line border-y border-line">
-                    {computed.result.topPosts.map((candidate, index) => (
-                      <li key={candidate.post.id} className="py-3">
-                        <article>
-                          <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                            <span className="font-code text-xs font-bold tabular-nums text-retrieval">{String(index + 1).padStart(2, '0')}</span>
-                            <span className="font-ui text-sm font-semibold text-hi">{candidate.account.displayName}</span>
-                            <span className="font-code text-[10px] text-mid">{candidate.account.handle}</span>
-                            <span className="ml-auto font-code text-[10px] tabular-nums text-mid">score {candidate.score.toFixed(3)}</span>
-                          </header>
-                          <p className="mt-2 font-ui text-sm leading-relaxed text-hi">{candidate.post.text}</p>
-                          <footer className="mt-2 flex flex-wrap gap-x-3 gap-y-1 font-code text-[10px] text-mid">
-                            <span>{candidate.post.topic}</span>
-                            {candidate.sources.map((source) => <span key={source}>{sourceLabel(source)}</span>)}
-                            {candidate.mmrScore !== undefined && <span>MMR selection {candidate.mmrScore.toFixed(3)}</span>}
-                            {candidate.post.subscriberOnly && <span className="text-generation">Subscriber-only</span>}
-                          </footer>
-                        </article>
-                      </li>
-                    ))}
+                  <section aria-labelledby="selected-posts-title" className="mt-6">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
+                      <h3 id="selected-posts-title" className="font-display text-xl font-bold">Selected posts</h3>
+                      <span className="font-ui text-xs text-mid">Fictional feed snapshot · {new Date(bundle.asOf).toLocaleDateString()}</span>
+                    </div>
+                    <dl className="mt-1 grid grid-cols-3 gap-x-4">
+                      <Metric label="Topics" value={String(computed.result.metrics.topicCount)} />
+                      <Metric label="From followed accounts" value={percent(computed.result.metrics.followedShare)} />
+                      <Metric label="Subscriber-only" value={String(computed.result.metrics.subscriberOnlyCount)} />
+                    </dl>
+                    <dl className="mt-1 grid grid-cols-3 gap-x-4">
+                      <Metric label="Too old" value={String(computed.result.filterCounts['age-window'])} />
+                      <Metric label="Already seen" value={String(computed.result.filterCounts.seen)} />
+                      <Metric label="Access filtered" value={String(computed.result.filterCounts['subscriber-access'])} />
+                    </dl>
+                    <ol aria-label={`Top ${computed.result.topPosts.length} synthetic posts`} className="mt-5 divide-y divide-line border-y border-line">
+                      {computed.result.topPosts.map((candidate, index) => (
+                        <li key={candidate.post.id} className="py-2.5">
+                          <article className="grid grid-cols-[2rem_minmax(0,1fr)] gap-2.5">
+                            <span className="pt-0.5 font-code text-xs font-bold tabular-nums text-retrieval">
+                              <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+                              <span className="sr-only">Rank {index + 1}</span>
+                            </span>
+                            <div className="min-w-0">
+                              <p className="font-ui text-body font-semibold text-hi">{candidate.account.displayName} <span className="font-ui text-xs font-normal text-mid">{candidate.account.handle}</span></p>
+                              <p className="mt-1 line-clamp-2 font-ui text-body leading-relaxed text-hi">{candidate.post.text}</p>
+                              <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 font-ui text-body text-mid">
+                                <span>{candidate.post.topic}</span>
+                                {candidate.post.subscriberOnly && <span className="font-semibold text-generation">Subscriber-only</span>}
+                              </p>
+                              <details className="mt-1">
+                                <summary className="press inline-flex min-h-11 cursor-pointer items-center font-ui text-sm font-semibold text-retrieval underline underline-offset-4 hover:text-hi focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-retrieval">Inspect simplified ranking provenance</summary>
+                                <p className="mt-1 font-ui text-body leading-relaxed text-mid">Simplified-model score: <span className="font-code tabular-nums text-hi">{candidate.score.toFixed(3)}</span></p>
+                                <p className="font-ui text-body leading-relaxed text-mid">Candidate sources: {candidate.sources.map(sourceLabel).join(', ') || 'none recorded'}.</p>
+                                {candidate.mmrScore !== undefined && <p className="font-ui text-body leading-relaxed text-mid">MMR selection score: <span className="font-code tabular-nums text-hi">{candidate.mmrScore.toFixed(3)}</span>.</p>}
+                              </details>
+                            </div>
+                          </article>
+                        </li>
+                      ))}
                     {computed.result.topPosts.length === 0 && (
                       <li className="py-4 font-ui text-sm text-mid">No posts passed the current source and eligibility settings. Widen the age window or change the source mix.</li>
                     )}
                   </ol>
+                  </section>
                 </>
               )}
             </div>

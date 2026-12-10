@@ -10,12 +10,12 @@ test('keyboard-only playthrough', async ({ page }) => {
   await freezeDailySeed(page)
   await page.goto('/')
   // map → world node
-  await page.getByLabel(`Open world: ${worldOneTitle}`).first().focus()
+  await page.getByRole('link', { name: new RegExp(`Open World 1:`) }).focus()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('heading', { name: worldOneTitle })).toBeVisible()
 
   // node → first Play button (teach, open the real lab, then answer the challenge)
-  await page.getByRole('button', { name: /^Play$/ }).first().focus()
+  await page.getByRole('button', { name: /^Start$/ }).first().focus()
   await page.keyboard.press('Enter')
 
   const activate = async (name: string | RegExp) => {
@@ -69,7 +69,8 @@ test('keyboard-only playthrough', async ({ page }) => {
     await activate(/^(Next →|See results)$/)
   }
 
-  await expect(page.getByText(/depth 1 · reflect/i)).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Level results' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Level cleared', exact: true })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
 
@@ -77,9 +78,9 @@ test('reduced motion strips animations', async ({ browser }) => {
   const ctx = await browser.newContext({ reducedMotion: 'reduce' })
   const page = await ctx.newPage()
   await page.goto('/world/rag-basics/play/1')
-  await expect(page.locator('.card-in').first()).toBeVisible()
-  const dur = await page.locator('.card-in').first().evaluate((el) => getComputedStyle(el).animationDuration)
-  expect(parseFloat(dur)).toBeLessThanOrEqual(0.02)
+  const current = page.getByRole('button', { name: 'Explanation 1, current', exact: true })
+  await expect(current).toBeVisible()
+  expect(await current.evaluate((el) => getComputedStyle(el).animationName)).toBe('none')
   const press = page.locator('button.press').first()
   await expect(press).toBeVisible()
   await press.hover()

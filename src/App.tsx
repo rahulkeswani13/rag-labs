@@ -5,12 +5,12 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { FeatureRoute } from './components/FeatureRoute'
 import { isOn, type FeatureFlag } from './config/features'
 import Map from './screens/Map'
-import NodeDetail from './screens/NodeDetail'
-import LearnRunner from './screens/LearnRunner'
-import Glossary from './screens/Glossary'
-import ReviewRunner from './screens/ReviewRunner'
-import IncidentSim from './screens/IncidentSim'
 
+const NodeDetail = lazy(() => import('./screens/NodeDetail'))
+const LearnRunner = lazy(() => import('./screens/LearnRunner'))
+const Glossary = lazy(() => import('./screens/Glossary'))
+const ReviewRunner = lazy(() => import('./screens/ReviewRunner'))
+const IncidentSim = lazy(() => import('./screens/IncidentSim'))
 const BossFight = lazy(() => import('./screens/BossFight'))
 const BossRubric = lazy(() => import('./screens/BossRubric'))
 const Profile = lazy(() => import('./screens/Profile'))
@@ -61,25 +61,27 @@ export default function App() {
     <div className="min-h-dvh bg-base font-ui text-hi">
       <ErrorBoundary>
         <AppShell>
-          <Routes>
-            <Route path="/" element={<Map />} />
-            <Route path="/world/:worldId" element={<NodeDetail />} />
-            <Route path="/world/:worldId/play/:depth" element={<PlayRoute />} />
-            <Route path="/world/:worldId/learn/:depth" element={<RedirectLearnToPlay />} />
-            <Route path="/world/:worldId/boss" element={<Hidden flag="boss"><BossRoute /></Hidden>} />
-            <Route path="/world/:worldId/rubric" element={<Hidden flag="boss"><BossRubric /></Hidden>} />
-            <Route path="/profile" element={<Hidden flag="profile"><Profile /></Hidden>} />
-            <Route path="/medals" element={<Hidden flag="medals"><MedalCabinet /></Hidden>} />
-            <Route path="/locker" element={<Hidden flag="locker"><Locker /></Hidden>} />
-            <Route path="/glossary" element={<Glossary />} />
-            <Route path="/case-study/x-feed" element={<Hidden flag="xCaseStudy"><XFeedCaseStudy /></Hidden>} />
-            <Route path="/review" element={<ReviewRoute />} />
-            <Route path="/weekly" element={<Hidden flag="weekly"><WeeklyGauntlet /></Hidden>} />
-            <Route path="/interview" element={<Hidden flag="interview"><InterviewRoute /></Hidden>} />
-            <Route path="/incident" element={<IncidentSim />} />
-            <Route path="/incident/:incidentId" element={<IncidentSim />} />
-            <Route path="/spellbook" element={<Hidden flag="spellbook"><Spellbook /></Hidden>} />
-          </Routes>
+            <Suspense fallback={<RouteFallback />}>
+              <Routes>
+                <Route path="/" element={<Map />} />
+                <Route path="/world/:worldId" element={<NodeDetail />} />
+                <Route path="/world/:worldId/play/:depth" element={<PlayRoute />} />
+                <Route path="/world/:worldId/learn/:depth" element={<RedirectLearnToPlay />} />
+                <Route path="/world/:worldId/boss" element={<Hidden flag="boss"><BossRoute /></Hidden>} />
+                <Route path="/world/:worldId/rubric" element={<Hidden flag="boss"><BossRubric /></Hidden>} />
+                <Route path="/profile" element={<Hidden flag="profile"><Profile /></Hidden>} />
+                <Route path="/medals" element={<Hidden flag="medals"><MedalCabinet /></Hidden>} />
+                <Route path="/locker" element={<Hidden flag="locker"><Locker /></Hidden>} />
+                <Route path="/glossary" element={<Glossary />} />
+                <Route path="/case-study/x-feed" element={<Hidden flag="xCaseStudy"><XFeedCaseStudy /></Hidden>} />
+                <Route path="/review" element={<ReviewRoute />} />
+                <Route path="/weekly" element={<Hidden flag="weekly"><WeeklyGauntlet /></Hidden>} />
+                <Route path="/interview" element={<Hidden flag="interview"><InterviewRoute /></Hidden>} />
+                <Route path="/incident" element={<IncidentSim />} />
+                <Route path="/incident/:incidentId" element={<IncidentSim />} />
+                <Route path="/spellbook" element={<Hidden flag="spellbook"><Spellbook /></Hidden>} />
+              </Routes>
+            </Suspense>
           {isOn('spellbook') ? (
             <Suspense fallback={null}>
               <SpellbookPeek />

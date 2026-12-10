@@ -25,7 +25,7 @@ for (const worldId of worlds) {
     await expect(page.getByText('Meet the company', { exact: true })).toBeVisible()
     await expect(page.getByText(lab.title, { exact: true })).toHaveCount(0)
     await page.getByRole('button', { name: 'Start the lab', exact: true }).click()
-    await expect(page.getByText(/^Real-data lab ·/i)).toBeVisible()
+    await expect(page.getByRole('region', { name: lab.activityMode === 'guidedDemo' ? 'Guided demonstration' : 'Lab setup and requirements', exact: true })).toBeVisible()
     await expect(page.getByRole('heading', { name: lab.title, exact: true })).toBeVisible()
     await expect(page.getByText(/lab · tune the pipeline/i)).toHaveCount(0)
   })
@@ -93,6 +93,7 @@ test('context Level 4 compares exact recorded answers across three source orders
   const order = page.getByRole('radiogroup', { name: 'Recorded source order', exact: true })
   await expect(page.getByRole('heading', { name: 'Compare three recorded context orders' })).toBeVisible()
   await expect(page.getByText(/Brackenpost sends approved balances on the 15th of each month/i).first()).toBeVisible()
+  await page.getByText('Answer recording details', { exact: true }).click()
   await expect(page.getByText(/gemini-3\.5-flash-lite/i)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Ship', exact: true })).toBeDisabled()
 

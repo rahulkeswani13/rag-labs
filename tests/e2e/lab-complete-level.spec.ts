@@ -33,7 +33,7 @@ for (const mobile of [false, true]) {
       const results = family === 'compute'
         ? page.getByRole('region', { name: 'Labeled ranking for calculation' })
         : family === 'claimHunt'
-          ? page.getByRole('heading', { name: 'Recorded answer', exact: true }).locator('..')
+          ? page.getByRole('heading', { name: 'Recorded answer', exact: true }).locator('../..')
           : page.getByRole('region', { name: 'Ranked corpus results', exact: true })
       await expect(results).toBeVisible()
       if (family === 'claimHunt') {

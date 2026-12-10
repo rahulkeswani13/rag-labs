@@ -24,6 +24,8 @@ import { HintLadder } from '../design/widgets/HintLadder'
 import { isOn } from '../config/features'
 import { choiceOrder } from '../game/engine/shuffle'
 import { LinkifiedText } from '../design/GlossaryTip'
+import { Definitions } from '../design/Definitions'
+import { ActionBar } from '../design/ActionBar'
 
 type ReviewItem = QuizItem | ScenarioItem
 
@@ -134,7 +136,7 @@ export default function ReviewRunner() {
     }
   }
 
-  const finish = (finalTally: TallyEntry[]) => {
+  const finish = (finalTally: TallyEntry[], fromKeyboard = false) => {
     if (posted.current) return
     posted.current = true
     try {
@@ -159,17 +161,17 @@ export default function ReviewRunner() {
     if (sound) {
       try { sfx.fanfare() } catch { /* audio may fail */ }
     }
-    if (finalTally.length > 0 && finalTally.every((r) => r.correct)) {
+    if (!fromKeyboard && finalTally.length > 0 && finalTally.every((r) => r.correct)) {
       try { burst(90) } catch { /* confetti may fail under reduced motion */ }
     }
   }
 
-  const next = () => {
+  const next = (fromKeyboard = false) => {
     if (!step) return
     if (!checked) return
     if (!beginOnce(playLocks.current.next)) return
     if (index + 1 >= queue.length) {
-      finish(tally)
+      finish(tally, fromKeyboard)
       setIndex(queue.length) // move past the end -> summary renders
       return
     }
@@ -182,7 +184,7 @@ export default function ReviewRunner() {
     enabled: !!step,
     onChange: setResponse,
     onEnter: () => {
-      if (checked) next()
+      if (checked) next(true)
       else submit()
     },
   })
@@ -206,10 +208,10 @@ export default function ReviewRunner() {
         <div className="rounded-sm border border-line bg-raised p-6 text-center">
           {isOn('mascot') && <Raggy mood="idle" size={88} />}
           <h1 className="mt-3 font-display text-2xl font-extrabold">Nothing due — come back tomorrow</h1>
-          <p className="mt-2 font-code text-xs leading-relaxed text-mid">
-            Your review queue is clear. Miss a question in a lab and it lands here on 1 / 2 / 5 / 12 / 30 day intervals.
+          <p className="mt-2 font-ui text-sm leading-relaxed text-mid">
+            Your review queue is clear. Missed questions return here at 1, 2, 5, 12, and 30 day intervals as you recall them correctly.
           </p>
-          <Link to="/" className="press mt-5 inline-flex min-h-11 items-center justify-center rounded-sm border border-retrieval bg-retrieval px-4 font-code text-xs font-bold text-on-accent">
+          <Link to="/" className="press mt-5 inline-flex min-h-11 items-center justify-center rounded-sm border border-retrieval bg-retrieval px-4 font-ui text-sm font-bold text-on-accent">
             Back to the Map →
           </Link>
         </div>
@@ -226,15 +228,15 @@ export default function ReviewRunner() {
           <div className="flex items-center justify-center gap-4">
             {isOn('mascot') && <Raggy mood={pct >= 70 ? 'correct' : 'think'} size={84} />}
             <div className="text-left">
-              <p className="font-code text-[11px] uppercase tracking-widest text-mid">review · done</p>
-              <p className={`font-display text-5xl font-extrabold ${pct >= 70 ? 'text-evalmint' : 'text-danger'}`}>{pct}%</p>
-              <p className="font-code text-sm text-medal">{correct}/{tally.length} recalled</p>
+              <h1 className="font-display text-2xl font-bold text-hi">Review complete</h1>
+              <p className="mt-2 font-ui text-body text-hi">You recalled {correct} of {tally.length} questions.</p>
+              <p className="mt-1 font-code text-sm text-mid">{pct}%</p>
             </div>
           </div>
-          <p className="mt-4 font-code text-xs leading-relaxed text-mid">
-            Misses you got move to the next box and come back later. Misses you flubbed reset to box 1 — back tomorrow.
+          <p className="mt-4 font-ui text-body text-mid">
+            Correct answers move to a later review interval. Missed answers return to box 1 for review tomorrow.
           </p>
-          <Link to={isOn('profile') ? '/profile' : '/'} className="press mt-6 inline-flex min-h-11 items-center justify-center rounded-sm border border-retrieval bg-retrieval px-4 font-code text-xs font-bold text-on-accent">
+          <Link to={isOn('profile') ? '/profile' : '/'} className="press mt-6 inline-flex min-h-11 items-center justify-center rounded-sm border border-retrieval bg-retrieval px-4 font-ui text-sm font-bold text-on-accent">
             {isOn('profile') ? 'Profile →' : 'Map →'}
           </Link>
         </div>
@@ -244,15 +246,15 @@ export default function ReviewRunner() {
 
   if (!step) return null
 
-  const progressPct = ((index + 1) / queue.length) * 100
+  const progressPct = ((index + (checked ? 1 : 0)) / queue.length) * 100
   const it = step.item
 
   return (
-    <main className="vignette relative mx-auto flex min-h-dvh max-w-3xl flex-col px-3 py-4 sm:px-4 sm:py-6">
+    <main className="vignette relative mx-auto flex min-h-[calc(100dvh-61px)] max-w-3xl flex-col px-3 py-4 sm:px-4 sm:py-6">
       <div className="app-atmosphere" aria-hidden />
-      <header className="flex items-center gap-2 font-code text-xs text-mid">
-        <Link to="/" className="hover:text-hi">← Map</Link>
-        <span className="ml-auto tabular-nums">{index + 1}/{queue.length}</span>
+      <header className="flex flex-wrap items-center gap-2 font-ui text-sm text-mid">
+        <Link to="/" className="inline-flex min-h-11 items-center hover:text-hi">← Map</Link>
+        <span className="ml-auto tabular-nums">Question {index + 1} of {queue.length}</span>
       </header>
       <div className="mt-3 h-1 overflow-hidden rounded bg-line" aria-hidden>
         <div className="rq-meter-fill rounded bg-generation" style={{ transform: `scaleX(${progressPct / 100})` }} />
@@ -260,8 +262,8 @@ export default function ReviewRunner() {
 
       <section className="mt-4 flex-1">
         <div className="rounded-sm border border-line bg-raised p-4 sm:p-5">
-          <p className="font-code text-[11px] uppercase tracking-widest text-mid">
-            {saveMode ? 'streak save · ~2 min' : `review · box ${Math.min(step.miss.box, 5)}`}
+          <p className="font-ui text-xs text-mid">
+            {saveMode ? 'Streak review · About 2 minutes' : `Review interval: box ${Math.min(step.miss.box, 5)} of 5`}
           </p>
           <h2 className="mt-2 font-display text-lg font-bold leading-snug"><LinkifiedText text={it.prompt} /></h2>
 
@@ -288,13 +290,14 @@ export default function ReviewRunner() {
                       {isOn('mascot') && (
                         <p className={`font-code text-xs font-bold ${lastCorrect ? 'text-evalmint' : 'text-danger'}`}>{raggySays(lastCorrect ? 'correct' : 'wrong', index)}</p>
                       )}
-                      <p className="mt-1 font-code text-xs leading-relaxed text-mid"><LinkifiedText text={it.explanation} /></p>
+                      <p className="mt-2 font-ui text-body text-mid"><LinkifiedText text={it.explanation} /></p>
                     </div>
                   </div>
                 </div>
               )}
             </>
           )}
+          <Definitions texts={[it.prompt, ...(it.kind === 'scenario' ? [it.situation] : []), ...(checked ? [it.explanation] : [])]} />
           {isOn('hints') && (
             <HintLadder
               hints={resolveHints(it, formatHints(it.kind === 'quiz' ? it.format : 'scenario'))}
@@ -306,12 +309,13 @@ export default function ReviewRunner() {
         </div>
       </section>
 
-      <footer className="mx-auto mt-4 flex w-full max-w-2xl items-center gap-2">
-        <Button className="flex-1" disabled={!hasPlayableResponse(response) && !checked} onClick={checked ? next : submit}>
+      <ActionBar>
+        {!hasPlayableResponse(response) && !checked && <p className="basis-full font-ui text-sm text-mid">Choose an answer before Ship.</p>}
+        <Button className="flex-1" disabled={!hasPlayableResponse(response) && !checked} onClick={(event) => checked ? next(event.detail === 0) : submit()}>
           {checked ? (index + 1 >= queue.length ? 'See results' : 'Next →') : 'Ship'}
         </Button>
-        <span className="hidden font-code text-[11px] text-mid sm:inline">⏎ to {checked ? 'continue' : 'ship'}</span>
-      </footer>
+        <span className="hidden font-ui text-xs text-mid sm:inline">⏎ to {checked ? 'continue' : 'ship'}</span>
+      </ActionBar>
     </main>
   )
 }

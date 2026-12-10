@@ -60,7 +60,7 @@ export function useQuizKeys({
         // Let native keyboard activation reach focused answer buttons and
         // selects. Otherwise this page-level shortcut submits before a user
         // can choose the focused option.
-        if (target?.tagName === 'BUTTON' || target?.tagName === 'SELECT') return
+        if (target?.closest('button, select, summary, a, [role="button"]')) return
         if (typing && target.tagName === 'TEXTAREA') return
         e.preventDefault()
         onEnter?.()
@@ -171,6 +171,8 @@ function QuizPromptFields({
           return (
             <div key={original}>
               <button
+                type="button"
+                aria-pressed={value === original}
                 onClick={() => !locked && onChange(original)}
                 disabled={locked}
                 className={`press w-full rounded-sm border p-3 text-left font-ui text-sm ${!locked && value === original ? 'border-retrieval bg-retrieval/10' : 'border-line bg-base hover:border-mid'} ${spoil && locked && original === item.answerIndex ? 'border-evalmint bg-evalmint/5' : ''} ${spoil && locked && value === original && original !== item.answerIndex ? 'line-through decoration-danger opacity-70' : ''}`}
@@ -198,6 +200,8 @@ function QuizPromptFields({
           return (
             <div key={original}>
               <button
+                type="button"
+                aria-pressed={sel}
                 onClick={() =>
                   !locked &&
                   onChange((r) => {
@@ -209,7 +213,7 @@ function QuizPromptFields({
                 className={`press flex w-full items-center gap-3 rounded-sm border p-3 text-left font-ui text-sm ${sel && !locked ? 'border-retrieval bg-retrieval/10' : 'border-line bg-base hover:border-mid'} ${spoil && locked && correct ? 'border-evalmint bg-evalmint/5' : ''} ${spoil && locked && sel && !correct ? 'line-through decoration-danger opacity-70' : ''}`}
               >
                 <span
-                  className={`grid h-5 w-5 place-items-center rounded-sm border font-code text-[10px] ${sel ? 'border-retrieval bg-retrieval text-on-accent' : 'border-line'}`}
+                  className={`grid h-5 w-5 place-items-center rounded-sm border font-code text-xs ${sel ? 'border-retrieval bg-retrieval text-on-accent' : 'border-line'}`}
                 >
                   {sel ? '✓' : ''}
                 </span>

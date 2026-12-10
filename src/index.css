@@ -56,16 +56,78 @@
   --font-display: "Bricolage Grotesque", system-ui, sans-serif;
   --font-ui: "Instrument Sans", system-ui, sans-serif;
   --font-code: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --text-body: 1rem;
+  --text-body--line-height: 1.6;
 }
 
 body {
   background: var(--rq-base);
   color: var(--rq-text-hi);
   font-family: var(--font-ui);
-  transition:
-    background-color 200ms var(--rq-ease-out),
-    color 200ms var(--rq-ease-out);
+  line-height: 1.6;
+  caret-color: var(--rq-retrieval);
 }
+
+::selection { background: var(--rq-retrieval); color: var(--rq-on-accent); }
+html { scrollbar-color: var(--rq-text-mid) var(--rq-base); scrollbar-width: thin; }
+[hidden] { display: none !important; }
+
+/* Accent fills retain the brand palette; text needs deeper ink on paper. */
+[data-theme="light"] {
+  --rq-retrieval-ink: #235eb5;
+  --rq-generation-ink: #8a4d00;
+  --rq-evalmint-ink: #087754;
+  --rq-agentic-ink: #a23465;
+  --rq-medal-ink: #7a5e00;
+  --rq-danger-ink: #b92330;
+}
+[data-theme="light"] .text-retrieval { color: var(--rq-retrieval-ink); }
+[data-theme="light"] .text-generation { color: var(--rq-generation-ink); }
+[data-theme="light"] .text-evalmint { color: var(--rq-evalmint-ink); }
+[data-theme="light"] .text-agentic { color: var(--rq-agentic-ink); }
+[data-theme="light"] .text-medal { color: var(--rq-medal-ink); }
+[data-theme="light"] .text-danger { color: var(--rq-danger-ink); }
+
+.rq-action-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  margin: 1.5rem auto 0;
+  padding: 0.75rem 0 max(0.75rem, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--rq-line);
+  background: var(--rq-base);
+}
+.rq-action-bar > button:first-child { min-width: 10rem; flex: 1; }
+.rq-definitions { margin-top: 1rem; border-top: 1px solid var(--rq-line); }
+.rq-definitions > summary { min-height: 44px; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; font-weight: 600; }
+.rq-definitions dl { display: grid; gap: 0.75rem; margin-bottom: 1rem; }
+.rq-definitions dt { font-weight: 600; }
+.rq-definitions dt a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; }
+.rq-definitions dd { color: var(--rq-text-mid); font-size: 0.875rem; }
+.step-trail { margin-top: 0.75rem; }
+.step-trail ol { display: grid; margin: 0; padding: 0; list-style: none; }
+.step-trail li { position: relative; min-width: 0; }
+.step-trail li:not(:last-child)::after { content: ''; position: absolute; left: 50%; right: -50%; top: 22px; height: 2px; background: var(--rq-line); }
+.step-trail li[data-completed="true"]::after { background: var(--rq-retrieval); }
+.step-trail button { position: relative; z-index: 1; display: flex; align-items: center; flex-direction: column; gap: 0.35rem; width: 100%; min-width: 44px; min-height: 44px; font-size: 0.875rem; cursor: pointer; }
+.step-trail button:disabled { cursor: not-allowed; color: var(--rq-text-mid); }
+.step-trail-dot { display: grid; place-items: center; width: 44px; height: 44px; flex: none; background: var(--rq-base); }
+.step-trail-dot > span { width: 12px; height: 12px; border: 2px solid var(--rq-text-mid); border-radius: 50%; background: var(--rq-base); }
+.step-trail-dot svg { width: 24px; height: 24px; padding: 3px; background: var(--rq-retrieval); color: var(--rq-on-accent); border-radius: 50%; }
+.step-trail button[aria-current="step"] .step-trail-dot { border-radius: 50%; outline: 2px solid var(--rq-retrieval); outline-offset: -8px; }
+.step-trail button[aria-current="step"] .step-trail-dot > span { border-color: var(--rq-retrieval); background: var(--rq-retrieval); }
+.step-trail button:not(:disabled):not([aria-current="step"]) .step-trail-dot > span { border-color: var(--rq-retrieval); }
+.step-trail button:disabled .step-trail-dot > span { opacity: 0.6; }
+.step-trail-label { line-height: 1.3; text-align: center; }
+@media (max-width: 639px) { .step-trail-label { display: none; } }
+.rq-earned { animation: rq-earned 280ms var(--rq-ease-out); }
+@keyframes rq-earned { from { opacity: 0.65; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .rq-earned { animation: none; } }
 
 /* ── themed atmosphere (anti-flat): aurora field + grain + vignette ── */
 /* Fixed, pointer-transparent layers behind the whole app. Pure CSS so

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 test('the home header fits 360px and theme choice survives reload', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 780 })
+  await page.setViewportSize({ width: 360, height: 800 })
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('/?flags=problems')
 
@@ -29,7 +29,7 @@ test('reduced motion leaves the globe still while world labels remain playable',
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
 
-  const globe = page.getByRole('group', { name: /Globe of .* lesson and glossary embeddings/ })
+  const globe = page.getByRole('group', { name: /Spatial view of .* lesson and glossary embeddings/ })
   await expect(globe).toBeVisible()
   // The first rendered lesson point is an SVG circle in the decorative point group.
   const point = globe.locator('g[aria-hidden="true"] circle').first()

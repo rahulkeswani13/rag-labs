@@ -22,6 +22,11 @@ const navIcons = {
       <path d="M12 9v5m0 3h.01" />
     </svg>
   ),
+  Incidents: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 3 2.8 20h18.4L12 3Z" /><path d="M12 9v5m0 3h.01" />
+    </svg>
+  ),
   Review: (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4" />
@@ -45,7 +50,7 @@ function nav(label: keyof typeof navIcons, to: string, due = 0) {
       aria-label={accessibleLabel}
       title={label}
       className={({ isActive }) =>
-        `press relative inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-sm border px-2 font-code text-[11px] font-bold tracking-widest sm:justify-start sm:px-2.5 ${isActive ? 'border-retrieval bg-retrieval text-on-accent' : 'border-line bg-raised text-mid hover:border-mid hover:text-hi'}`
+        `press relative inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-sm border px-2 font-ui text-sm font-semibold sm:justify-start sm:px-2.5 ${isActive ? 'border-retrieval bg-retrieval text-on-accent' : 'border-line bg-raised text-mid hover:border-mid hover:text-hi'}`
       }
     >
       <span className="h-4 w-4 shrink-0">{navIcons[label]}</span>
@@ -179,7 +184,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
             <nav className="flex items-center gap-0.5 sm:gap-1.5" aria-label="Primary">
               {nav('Home', '/')}
-              {isOn('problems') && nav('Problems', '/incident')}
+              {nav(isOn('problems') ? 'Problems' : 'Incidents', '/incident')}
               {nav('Review', '/review', due)}
               {nav('Glossary', '/glossary')}
             </nav>
@@ -197,14 +202,14 @@ export function AppShell({ children }: { children: ReactNode }) {
               className="press inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-sm border border-line bg-raised px-2 font-code text-[11px] font-bold tracking-widest text-mid hover:border-mid hover:text-hi"
             >
               <span className="h-4 w-4">{themeIcon(themePreference)}</span>
-              <span className="hidden sm:inline">{themePreference}</span>
+              <span className="hidden font-ui text-sm tracking-normal sm:inline">{themePreference[0].toUpperCase() + themePreference.slice(1)}</span>
             </button>
           </div>
         </div>
       </header>
       {children}
-      <footer className="border-t border-line bg-raised/40 py-6 text-center font-code text-[11px] tracking-widest text-mid">
-        RAG QUEST · LEARN RAG BY RUNNING IT
+      <footer className="border-t border-line bg-raised/40 py-6 text-center font-ui text-xs text-mid">
+        RAG Quest · Learn RAG by running it
       </footer>
       {/* silence unused var for sound until wired into lesson */}
       <span hidden>{String(settings.sound)}{Object.keys(nodes).length}</span>
