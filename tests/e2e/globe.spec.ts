@@ -77,8 +77,10 @@ test('the world index holds its layout and selects worlds only on activation', a
     }
     page.on('console', recordSvgError)
     await page.goto('/')
+    await expect(page).toHaveTitle('RAG Labs — learn RAG by running it')
+    await expect(page.getByRole('contentinfo')).toContainText('RAG Labs')
     await page.evaluate(() => document.fonts.ready)
-    const wordmark = page.getByRole('link', { name: 'RAG Quest home' }).getByText('RAG Quest', { exact: true })
+    const wordmark = page.getByRole('link', { name: 'RAG Labs home' }).getByText('RAG Labs', { exact: true })
     expect.soft((await wordmark.boundingBox())?.width).toBeGreaterThan(44)
 
     await page.getByText('World index', { exact: true }).click()

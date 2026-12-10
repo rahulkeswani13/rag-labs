@@ -19,7 +19,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: unknown) {
-    console.error('RAG Quest error boundary', error, info)
+    console.error('RAG Labs error boundary', error, info)
   }
 
   render() {

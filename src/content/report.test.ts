@@ -7,7 +7,7 @@ describe('reportIssueUrl', () => {
       id: 'rag-basics.d2.q3', worldId: 'rag-basics', depth: 2,
       answer: 'Retrieve the current policy', sha: 'abc123def456',
     }))
-    expect(url.origin + url.pathname).toBe('https://github.com/rahulkeswani13/RAG_game/issues/new')
+    expect(url.origin + url.pathname).toBe('https://github.com/rahulkeswani13/rag-labs/issues/new')
     expect(url.searchParams.get('labels')).toBe('content-report')
     expect(url.searchParams.get('title')).toContain('rag-basics.d2.q3')
     expect(url.searchParams.get('body')).toContain('World: rag-basics')

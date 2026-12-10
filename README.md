@@ -1,14 +1,16 @@
-# 🦝 RAG Quest
+# 🦝 RAG Labs
 
 **Learn retrieval-augmented generation (RAG) by running it.**
 
-RAG Quest is a free browser game with **60 hands-on labs across 12 worlds**.
+RAG Labs is a free browser game with **60 hands-on labs across 12 worlds**.
 Start with how a system finds and uses source passages, then work up to
 evaluating and debugging production RAG systems. Explore the interactive
 concept globe or follow the learning path in order.
 
 The game runs entirely in the browser. Progress is saved on your device, and
 playing requires no account or backend.
+
+[Play RAG Labs](https://rag-labs.vercel.app/)
 
 ## Screenshots
 
@@ -39,7 +41,7 @@ playing requires no account or backend.
   based on published scoring logic.
 
 The globe-first Home, learning path, and lab workspace are on `main` following
-[PR #34](https://github.com/rahulkeswani13/rag-quest/pull/34). The
+[PR #34](https://github.com/rahulkeswani13/rag-labs/pull/34). The
 [UI acceptance notes](docs/ui-acceptance.md) record the verification. The
 [launch plan](docs/rag-quest-10-10.md) tracks the tester preview, daily challenge,
 sharing, feedback, and final launch QA. Optional features, including boss
@@ -86,11 +88,11 @@ the first lab to confirm the course data loads.
 
 ### Cloudflare Pages
 
-Build command `npm run build`, output dir `dist`. Or:
+Use `npm run build` as the build command and `dist` as the output directory. For a CLI deployment, replace `YOUR_PAGES_PROJECT` with your Cloudflare Pages project name.
 
 ```bash
 npx wrangler login
-npx wrangler pages deploy dist --project-name rag-quest
+npx wrangler pages deploy dist --project-name YOUR_PAGES_PROJECT
 ```
 
 SPA fallback ships via `public/_redirects`.
