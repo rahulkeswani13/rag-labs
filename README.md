@@ -71,7 +71,20 @@ node --import tsx scripts/check-labs.ts # real-data and synthetic feed goal reac
 npm run validate:x-sources            # online HTTP check for pinned X source files
 ```
 
-## Deploy (Cloudflare Pages)
+## Deploy
+
+### Vercel
+
+Import the GitHub repo as a Vite project with the repository root as the root
+directory. The production branch is `main`. [`vercel.json`](vercel.json) sets
+the build command to `npm run build`, the output to `dist`, and the route
+fallback for direct links to lessons. The standard build needs no environment
+variables.
+
+After deploying, open Home, load and refresh `/world/rag-basics/play/1`, and run
+the first lab to confirm the course data loads.
+
+### Cloudflare Pages
 
 Build command `npm run build`, output dir `dist`. Or:
 

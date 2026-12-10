@@ -720,6 +720,11 @@ projects green).
 - [ ] 7 Sharing
 - [ ] 8 Feedback and cookieless analytics
 - [ ] 9 Polish and launch QA
+  - [x] Add Vercel static build settings and a lesson URL fallback. Document
+        the dashboard settings and deployment checks in the README.
+  - [x] Import the repo on Vercel and verify Home and the lab assets load.
+  - [ ] Verify direct lesson URLs and refresh on the deployment with the Vercel
+        routing config.
 
 ## Evidence-backed labs
 
