@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type ConsoleMessage } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 
 interface GlobeCentroidData {
@@ -65,4 +65,53 @@ test('globe markers keep their embedding centroids and the compact index reaches
 
   await expect(page).toHaveURL(/\/world\/rag-basics$/)
   await expect(page.getByRole('heading', { name: 'Retrieval-Augmented Generation (RAG)' })).toBeVisible()
+})
+
+test('the world index holds its layout and selects worlds only on activation', async ({ page }) => {
+  for (const viewport of [{ width: 1280, height: 800 }, { width: 360, height: 800 }]) {
+    const svgErrors: string[] = []
+    await page.setViewportSize(viewport)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const recordSvgError = (message: ConsoleMessage) => {
+      if (message.text().includes('<svg> attribute height')) svgErrors.push(message.text())
+    }
+    page.on('console', recordSvgError)
+    await page.goto('/')
+    await page.evaluate(() => document.fonts.ready)
+    const wordmark = page.getByRole('link', { name: 'RAG Quest home' }).getByText('RAG Quest', { exact: true })
+    expect.soft((await wordmark.boundingBox())?.width).toBeGreaterThan(44)
+
+    await page.getByText('World index', { exact: true }).click()
+    const index = page.getByRole('navigation', { name: 'World index' })
+    await expect(index).toBeVisible()
+    const positions = () => page.getByRole('main').evaluate((main) =>
+      ['nav[aria-label="World index"]', 'section[aria-label="Continue learning"]'].map((selector) =>
+        main.querySelector(selector)!.getBoundingClientRect().top + window.scrollY,
+      ),
+    )
+    const originalPositions = await positions()
+    const basics = index.getByRole('button', { name: /^Select Retrieval-Augmented Generation/ })
+    const chunking = index.getByRole('button', { name: /^Select Chunking;/ })
+    await chunking.hover()
+    const neighboringButtons = await Promise.all([basics.boundingBox(), chunking.boundingBox()])
+    const [first, second] = neighboringButtons
+    await page.mouse.move((first!.x + first!.width + second!.x) / 2, second!.y + second!.height / 2)
+    await expect.soft(basics).toHaveAttribute('aria-pressed', 'true', { timeout: 500 })
+    expect.soft(await positions()).toEqual(originalPositions)
+
+    await chunking.focus()
+    await expect.soft(basics).toHaveAttribute('aria-pressed', 'true', { timeout: 500 })
+    await page.keyboard.press('Enter')
+    await expect(chunking).toHaveAttribute('aria-pressed', 'true')
+
+    for (const title of worldTitles) {
+      const button = index.getByRole('button', { name: `Select ${title}; 0 of 5 levels cleared`, exact: true })
+      await button.click()
+      await expect(page.getByRole('heading', { name: title, level: 3 })).toBeVisible()
+      expect.soft(await positions(), title).toEqual(originalPositions)
+    }
+    expect.soft(svgErrors).toEqual([])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width)
+    page.off('console', recordSvgError)
+  }
 })

@@ -162,14 +162,13 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-dvh">
       <div className="app-atmosphere" aria-hidden />
       <header className="sticky top-0 z-40 border-b border-line bg-base/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center gap-2 px-2 py-2 sm:gap-3 sm:px-4">
+        <div className="mx-auto flex max-w-6xl items-center gap-1 px-2 py-2 sm:gap-3 sm:px-4">
           <Link to="/" aria-label="RAG Quest home" className="press inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 font-display text-lg font-extrabold tracking-tight sm:justify-start">
-            <span className="grid h-6 w-6 place-items-center rounded-sm bg-retrieval font-code text-[10px] font-bold text-on-accent">RQ</span>
-            <span className="hidden sm:inline">RAG<span className="text-retrieval">Q</span></span>
-            <span className="sr-only">RAG Quest</span>
+            <span aria-hidden className="hidden h-6 w-6 place-items-center rounded-sm bg-retrieval font-code text-[10px] font-bold text-on-accent sm:grid">RQ</span>
+            <span className="whitespace-nowrap text-sm sm:text-lg">RAG Quest</span>
           </Link>
 
-          <div className="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
+          <div className="ml-auto flex min-w-0 items-center gap-0.5 sm:gap-2">
             {isOn('xpUi') && (
               <div className="hidden min-w-[140px] sm:block" title={`${into}/${need} XP`}>
                 <div className="flex justify-between font-code text-[10px] tracking-widest text-mid">

@@ -154,7 +154,6 @@ export function VectorGlobe({
     <svg
       viewBox="0 0 380 380"
       width="100%"
-      height="auto"
       role="group"
       aria-label={`Spatial view of ${points.length} lesson and glossary embeddings. Drag to rotate. Use the world index to reach every world without rotating.`}
       style={{ width: '100%', height: 'auto', maxWidth: size, touchAction: 'pan-y pinch-zoom', cursor: grabbing ? 'grabbing' : 'grab' }}
