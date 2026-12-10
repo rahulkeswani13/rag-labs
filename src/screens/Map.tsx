@@ -135,20 +135,29 @@ export default function Map() {
                     The globe maps lessons and glossary terms by similarity. Fainter points sit toward the back.
                   </p>
                   {selectedWorld && (
-                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+                    <div className="mb-4 flex flex-col items-start gap-3 border-b border-line pb-4 sm:flex-row sm:justify-between">
                       <div className="flex min-w-0 items-start gap-3">
                         <span className="mt-1 shrink-0" style={{ color: `var(--rq-${selectedWorld.world.hue})` }}>
                           <WorldEmblem worldId={selectedWorld.world.id} />
                         </span>
                         <div className="min-w-0">
                           <p className="font-code text-xs text-mid">Selected world</p>
-                          <h3 aria-live="polite" className="mt-0.5 font-display text-lg font-bold leading-tight text-hi">
-                            {selectedWorld.world.title}
-                          </h3>
-                          <p className="mt-1 font-ui text-sm leading-snug text-mid">
-                            {worldActivityPreview(selectedWorld.world.id)}
-                          </p>
-                          {selectedWorldLocked && <p className="mt-1 font-ui text-sm leading-snug text-mid">{lockReason}</p>}
+                          {/* All previews share a grid cell so the longest reserves the space. */}
+                          <div className="grid" aria-live="polite">
+                            {camps.map((camp) => (
+                              <div
+                                key={camp.id}
+                                aria-hidden={camp.id !== selectedId || undefined}
+                                className={`col-start-1 row-start-1 ${camp.id === selectedId ? '' : 'invisible'}`}
+                              >
+                                <h3 className="mt-0.5 font-display text-lg font-bold leading-tight text-hi">
+                                  {camp.title}
+                                </h3>
+                                <p className="mt-1 font-ui text-sm leading-snug text-mid">{camp.preview}</p>
+                                {camp.locked && <p className="mt-1 font-ui text-sm leading-snug text-mid">{lockReason}</p>}
+                              </div>
+                            ))}
+                          </div>
                         </div>
                       </div>
                       <Link
@@ -157,7 +166,7 @@ export default function Map() {
                         onClick={(event) => {
                           if (selectedWorldLocked) event.preventDefault()
                         }}
-                        className={`press inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-line px-3 font-ui text-sm font-semibold text-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-retrieval ${selectedWorldLocked ? 'cursor-not-allowed opacity-70' : 'hover:border-retrieval'}`}
+                        className={`press inline-flex min-h-11 w-28 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-line px-2 font-ui text-sm font-semibold text-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-retrieval ${selectedWorldLocked ? 'cursor-not-allowed opacity-70' : 'hover:border-retrieval'}`}
                       >
                         {selectedWorldLocked ? 'Locked' : 'Open world'}
                         <svg aria-hidden="true" className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none">
@@ -180,8 +189,6 @@ export default function Map() {
                               aria-pressed={selected}
                               aria-label={`Select ${entry.world.title}; ${cleared} of 5 levels cleared`}
                               onClick={() => setSelectedWorldId(entry.world.id)}
-                              onFocus={() => setSelectedWorldId(entry.world.id)}
-                              onPointerEnter={() => setSelectedWorldId(entry.world.id)}
                               className={`press flex min-h-11 w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-left font-ui text-sm leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-retrieval ${selected ? 'bg-raised text-hi' : 'border-transparent text-mid hover:border-line hover:bg-raised/55 hover:text-hi'}`}
                               style={selected ? { borderColor: hue } : undefined}
                             >

@@ -1,7 +1,7 @@
 {
-  "name": "RAG Quest",
-  "short_name": "RAG Quest",
-  "description": "Learn Retrieval-Augmented Generation by playing — from explain-like-I'm-five to interview expert.",
+  "name": "RAG Labs",
+  "short_name": "RAG Labs",
+  "description": "Learn retrieval-augmented generation through 60 hands-on labs across 12 worlds.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0b0e14",

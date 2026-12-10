@@ -1,25 +1,18 @@
-# 🦝 RAG Quest
+# 🦝 RAG Labs
 
-**Learn Retrieval-Augmented Generation by playing — for a working engineer who builds or debugs RAG.**
+**Learn retrieval-augmented generation (RAG) by running it.**
 
-A free, fully static browser game. No backend, no accounts, no tracking — your
-progress lives in your own browser.
+RAG Labs is a free browser game with **60 hands-on labs across 12 worlds**.
+Start with how a system finds and uses source passages, then work up to
+evaluating and debugging production RAG systems. Explore the interactive
+concept globe or follow the learning path in order.
 
-## Status
+The game runs entirely in the browser. Progress is saved on your device, and
+playing requires no account or backend.
 
-On `main` as of October 4, 2026 (merge of PR #33). Phases 0, 1, 3, 4, 5, and 5b of the [10/10 plan](docs/rag-quest-10-10.md) are in. Phase 2's content rewrite is in; the Cloudflare preview for a small tester group is not. The [evidence-backed labs](docs/evidence-backed-labs.md) pass is in: 60 real-data labs over the shipped corpus.
-
-Still open: Phase 6 (problems and daily challenge), Phase 7 (sharing), Phase 8 (feedback and cookieless analytics), and Phase 9 (polish and launch QA).
-
-The UI overhaul adds the illustrated learning path, spatial globe, clickable
-level trail, and clearer labs and supporting pages. See the
-[implementation acceptance](docs/ui-acceptance.md) for verification and limits.
-
-The default header is Home, Incidents, Review, Glossary, the day streak, and a system / light / dark theme control. The X feed case study is on. Boss fights, mock interview, readiness, the weekly gauntlet, quests, medals, the locker, combo, spellbook, hints, XP chrome, the mascot, profile, the world gate, the pipeline strip, the simulated ParamLab, live mode, analytics, the problems nav, and the daily challenge stay in the repo behind `src/config/features.ts`.
+[Play RAG Labs](https://rag-labs.vercel.app/)
 
 ## Screenshots
-
-Light mode, except the medal cabinet.
 
 | Home · concept globe | Home · learning path |
 |---|---|
@@ -31,21 +24,29 @@ Light mode, except the medal cabinet.
 | ![RAG levels and recommended next action](docs/ui-tower.png) | ![Reranking workspace](docs/ui-reranking-lab.png) |
 | Five altitudes with activity previews and a recommended next level. | World 6, level 5. Setup and requirements beside the selected query's evidence. |
 
-![Medal cabinet](docs/medals.png)
-
-*Medal cabinet, level, and streak. Hidden at launch. This shot uses the dev preview `?flags=medals,xpUi` and sample progress (level 3, a 7-day streak, 6 of 22 medals).*
-
 ## The game
 
 - **12 worlds** — RAG basics → chunking → embeddings → vector search → hybrid/RRF →
   reranking → query rewriting/HyDE → evaluation → faithfulness → context engineering →
   agentic RAG → production RAG.
-- **Five altitudes per world.** Each level adds one idea. They are not age grades.
-- **Level loop:** two teach panels, then a real-data lab, then one scenario and two quiz questions. Labs use the shipped corpus and, where a lab needs an answer, a recorded one. Ship waits until the measured goals and the lab's own checks are met.
+- **Five levels per world.** Each level adds one idea.
+- **Level loop:** read two short explanations, run a lab on the course corpus,
+  then apply what you learned in a scenario and two quiz questions. Labs use
+  recorded answers where needed, so you can inspect the exact evidence.
 - **Home:** a spatial globe of the course's own lesson and glossary embeddings, then Start/Continue and an illustrated learning path through twelve worlds. All worlds are open. Inside a world, level *n* opens after level *n − 1* is cleared (World 1 opens all five).
 - **Level navigation:** a labeled clickable activity trail shows the current step and what remains. Revisit completed work without losing drafts or submitted feedback; required checks still guard forward navigation.
-- **Review:** misses return on a spaced schedule. The streak is the retention chrome that is on.
-- **Hints, spellbook, XP, medals, and the simulated ParamLab** stay behind switches. The simulated bench (chunk size, top-k, overlap, hybrid mix, rerank) is not what a level opens on.
+- **Review and incidents:** revisit missed questions on a spaced schedule, look
+  up terms in the glossary, and practice diagnosing eight simulated RAG incidents.
+- **X feed case study:** explore retrieval and ranking in a fictional mini-feed
+  based on published scoring logic.
+
+The globe-first Home, learning path, and lab workspace are on `main` following
+[PR #34](https://github.com/rahulkeswani13/rag-labs/pull/34). The
+[UI acceptance notes](docs/ui-acceptance.md) record the verification. The
+[launch plan](docs/rag-quest-10-10.md) tracks the tester preview, daily challenge,
+sharing, feedback, and final launch QA. Optional features, including boss
+battles and mock interviews, are controlled by
+[`src/config/features.ts`](src/config/features.ts).
 
 ## Stack
 
@@ -65,19 +66,33 @@ npm run dev          # play locally
 npm run build        # typecheck + production build
 npm run lint         # oxlint
 npm test             # vitest units (engine math, streaks, quests, medals, readiness)
-npm run test:e2e     # playwright smoke suite
-npx tsx scripts/validate-content.ts  # content validator over all world JSON
+npx playwright install chromium     # one-time browser install
+npm run test:e2e                     # browser regression suite
+npm run validate                    # validate all world content
 node --import tsx scripts/check-labs.ts # real-data and synthetic feed goal reachability
 npm run validate:x-sources            # online HTTP check for pinned X source files
 ```
 
-## Deploy (Cloudflare Pages)
+## Deploy
 
-Build command `npm run build`, output dir `dist`. Or:
+### Vercel
+
+Import the GitHub repo as a Vite project with the repository root as the root
+directory. The production branch is `main`. [`vercel.json`](vercel.json) sets
+the build command to `npm run build`, the output to `dist`, and the route
+fallback for direct links to lessons. The standard build needs no environment
+variables.
+
+After deploying, open Home, load and refresh `/world/rag-basics/play/1`, and run
+the first lab to confirm the course data loads.
+
+### Cloudflare Pages
+
+Use `npm run build` as the build command and `dist` as the output directory. For a CLI deployment, replace `YOUR_PAGES_PROJECT` with your Cloudflare Pages project name.
 
 ```bash
 npx wrangler login
-npx wrangler pages deploy dist --project-name rag-quest
+npx wrangler pages deploy dist --project-name YOUR_PAGES_PROJECT
 ```
 
 SPA fallback ships via `public/_redirects`.

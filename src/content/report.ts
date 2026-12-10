@@ -23,7 +23,7 @@ export function reportAnswer(item: ReportableItem, response: unknown): string | 
 }
 
 export function reportIssueUrl(context: ReportContext): string {
-  const url = new URL('https://github.com/rahulkeswani13/RAG_game/issues/new')
+  const url = new URL('https://github.com/rahulkeswani13/rag-labs/issues/new')
   url.searchParams.set('labels', 'content-report')
   url.searchParams.set('title', `Content report: ${context.id}`)
   url.searchParams.set('body', [

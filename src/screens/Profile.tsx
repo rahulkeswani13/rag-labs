@@ -87,7 +87,7 @@ export default function Profile() {
               const url = URL.createObjectURL(blob)
               const a = document.createElement('a')
               a.href = url
-              a.download = 'rag-quest-progress.json'
+              a.download = 'rag-labs-progress.json'
               a.click()
               URL.revokeObjectURL(url)
             }}
@@ -125,7 +125,7 @@ export default function Profile() {
           Incidents →
         </Link>
         <a
-          href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`My RAG Interview Readiness is ${ready}% — can you beat it? 12 labs of retrieval-augmented generation, ELI5 → L7. Free, no account:`)}&hashtags=RAGQuest`}
+          href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`My RAG Interview Readiness is ${ready}% — can you beat it? 12 labs of retrieval-augmented generation, ELI5 → L7. Free, no account:`)}&hashtags=RAGLabs`}
           target="_blank"
           rel="noreferrer"
           className="press inline-flex min-h-11 items-center rounded-sm border border-retrieval bg-retrieval px-4 font-code text-xs font-bold tracking-widest text-on-accent"
